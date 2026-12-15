@@ -1,19 +1,149 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AppTheme {
   AppTheme._();
 
   static const Color seedColor = Colors.deepPurple;
+  static const Color scaffoldBackground = Color(0xFFFAFAFA);
+  static const Color primaryBlue = Color(0xFF05609A);
+  static const Color linkBlue = Color(0xFF2873F0);
+  static const Color textPrimary = Color(0xFF333333);
+  static const Color textBlack = Colors.black;
+  static const Color buttonBorder = Color(0x1F000000);
+
+  // Home page tokens
+  static const Color homeScaffoldBackground = Color(0xFFEBEBEB);
+  static const Color homeDarkSurface = Color(0xFF100E09);
+  static const Color homeStatusBarColor = Colors.black;
+  static const Color homeCardBackground = Colors.white;
+  static const Color homeCardShadow = Color(0x40000000);
+  static const Color homeSearchFill = Color(0x4DFFFFFF);
+  static const Color homeSearchBorder = Color(0x4D000000);
+  static const Color homeSearchIconColor = Color(0xB3000000);
+  static const Color homeSearchHintColor = Color(0x66000000);
+  static const Color homeSectionTitleColor = Color(0xB3000000);
+  static const Color homeCardTextColor = Color(0xCC000000);
+  static const Color homeAvatarBackground = Color(0xFFE0E0E0);
+  static const Color homeAvatarIconColor = Color(0xFF757575);
+
+  static const double screenHorizontalPadding = 16;
+  static const double buttonHeight = 48;
+  static const double buttonRadius = 8;
+  static const double mutedOpacity = 0.5;
+
+  static const double homeHorizontalPadding = 10;
+  static const double homeHeaderHeight = 69;
+  static const double homeSearchHeight = 44;
+  static const double homeSearchRadius = 36;
+  static const double homeFilterSize = 32;
+  static const double homeFilterRadius = 8;
+  static const double homeCardHeight = 76;
+  static const double homeCardRadius = 12;
+  static const double homeAvatarSize = 60;
+  static const double homeFabSize = 60;
+
+  static TextStyle get headerTitleStyle => GoogleFonts.montserrat(
+    fontSize: 18,
+    fontWeight: FontWeight.w600,
+    color: textPrimary,
+  );
+
+  static TextStyle get welcomeLabelStyle => GoogleFonts.montserrat(
+    fontSize: 26,
+    fontWeight: FontWeight.w600,
+    color: primaryBlue,
+  );
+
+  static TextStyle get brandTitleStyle => GoogleFonts.montserrat(
+    fontSize: 29,
+    fontWeight: FontWeight.w600,
+    color: primaryBlue,
+  );
+
+  static TextStyle get googleButtonTextStyle => GoogleFonts.inter(
+    fontSize: 14,
+    fontWeight: FontWeight.w400,
+    color: textBlack,
+  );
+
+  static TextStyle get termsTextStyle => GoogleFonts.montserrat(
+    fontSize: 11,
+    fontWeight: FontWeight.w600,
+    color: textBlack,
+  );
+
+  static TextStyle get termsLinkStyle => GoogleFonts.montserrat(
+    fontSize: 11,
+    fontWeight: FontWeight.w600,
+    color: linkBlue,
+  );
+
+  static TextStyle get homeLocationTextStyle => GoogleFonts.montserrat(
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    color: Colors.white,
+  );
+
+  static TextStyle get homeSearchHintStyle => GoogleFonts.montserrat(
+    fontSize: 13,
+    fontWeight: FontWeight.w400,
+    color: homeSearchHintColor,
+  );
+
+  static TextStyle get homeSearchInputStyle => GoogleFonts.montserrat(
+    fontSize: 13,
+    fontWeight: FontWeight.w400,
+    color: homeCardTextColor,
+  );
+
+  static TextStyle get homeSectionTitleStyle => GoogleFonts.montserrat(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    color: homeSectionTitleColor,
+  );
+
+  static TextStyle get homeUserNameStyle => GoogleFonts.montserrat(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    color: homeCardTextColor,
+  );
+
+  static TextStyle get homeUserAgeStyle => GoogleFonts.montserrat(
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
+    color: homeCardTextColor,
+  );
 
   static ThemeData get lightTheme {
     final baseTheme = ThemeData(
       useMaterial3: true,
       colorScheme: ColorScheme.fromSeed(seedColor: seedColor),
+      scaffoldBackgroundColor: scaffoldBackground,
     );
 
+    final interTextTheme = GoogleFonts.interTextTheme(baseTheme.textTheme);
+
     return baseTheme.copyWith(
-      textTheme: GoogleFonts.interTextTheme(baseTheme.textTheme),
+      textTheme: interTextTheme.copyWith(
+        titleLarge: headerTitleStyle,
+        headlineMedium: welcomeLabelStyle,
+        headlineLarge: brandTitleStyle,
+        labelLarge: googleButtonTextStyle,
+        bodySmall: termsTextStyle,
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(double.infinity, buttonHeight),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          alignment: Alignment.centerLeft,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(buttonRadius),
+          ),
+          side: const BorderSide(color: buttonBorder, width: 1),
+          foregroundColor: textBlack,
+        ),
+      ),
     );
   }
 }
