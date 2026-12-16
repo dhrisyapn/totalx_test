@@ -42,6 +42,17 @@ class AppTheme {
   static const Color otpDisabledButtonBg = Color(0xFFE7EBF3);
   static const Color otpDisabledButtonText = Color(0xFF525D72);
 
+  // Add user sheet tokens
+  static const Color addUserLabelColor = Color(0x99333333);
+  static const Color addUserFieldBorder = Color(0x3D000000);
+  static const Color addUserHintColor = Color(0xCC333333);
+  static const Color addUserSaveButtonBg = Color(0xFF1782FF);
+  static const Color addUserCancelButtonBg = Color(0x80CCCCCC);
+  static const Color addUserCancelButtonText = Color(0x80000000);
+  static const Color addUserAvatarTop = Color(0xFF00B8FF);
+  static const Color addUserAvatarBottom = Color(0xFF256EFF);
+  static const Color addUserAvatarOverlay = Color(0xBF01285F);
+
   static const double screenHorizontalPadding = 16;
   static const double buttonHeight = 48;
   static const double buttonRadius = 8;
@@ -74,6 +85,15 @@ class AppTheme {
   static const double otpBoxHeight = 54;
   static const double otpBoxRadius = 10;
   static const double otpFooterHeight = 44;
+
+  static const double addUserSheetRadius = 16;
+  static const double addUserMaxWidth = 380;
+  static const double addUserAvatarSize = 80;
+  static const double addUserAvatarOverlayHeight = 24;
+  static const double addUserFieldRadius = 8;
+  static const double addUserButtonWidth = 95;
+  static const double addUserButtonHeight = 40;
+  static const double addUserButtonRadius = 8;
 
   static TextStyle get headerTitleStyle => GoogleFonts.montserrat(
     fontSize: 18,
@@ -236,6 +256,48 @@ class AppTheme {
     fontSize: 18,
     fontWeight: FontWeight.w600,
     color: loginTitleColor,
+  );
+
+  static TextStyle get addUserTitleStyle => GoogleFonts.montserrat(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    color: textBlack,
+    height: 23 / 13,
+  );
+
+  static TextStyle get addUserLabelStyle => GoogleFonts.montserrat(
+    fontSize: 12,
+    fontWeight: FontWeight.w400,
+    color: addUserLabelColor,
+    height: 23 / 12,
+  );
+
+  static TextStyle get addUserInputStyle => GoogleFonts.montserrat(
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    color: textPrimary,
+    height: 23 / 14,
+  );
+
+  static TextStyle get addUserHintStyle => GoogleFonts.montserrat(
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    color: addUserHintColor,
+    height: 23 / 14,
+  );
+
+  static TextStyle get addUserCancelButtonStyle => GoogleFonts.montserrat(
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
+    color: addUserCancelButtonText,
+    height: 23 / 12,
+  );
+
+  static TextStyle get addUserSaveButtonStyle => GoogleFonts.montserrat(
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
+    color: Colors.white,
+    height: 23 / 12,
   );
 
   static ThemeData get lightTheme {

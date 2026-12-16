@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:totalx_test/core/theme/app_theme.dart';
+import 'package:totalx_test/features/home/presentation/widgets/add_user_bottom_sheet.dart';
 import 'package:totalx_test/features/home/presentation/widgets/home_app_bar.dart';
 import 'package:totalx_test/features/home/presentation/widgets/home_search_bar.dart';
 import 'package:totalx_test/features/home/presentation/widgets/user_list_card.dart';
@@ -65,7 +66,7 @@ class HomePage extends StatelessWidget {
         shape: const CircleBorder(),
         elevation: 4,
         child: InkWell(
-          onTap: () {},
+          onTap: () => AddUserBottomSheet.show(context),
           customBorder: const CircleBorder(),
           child: const SizedBox(
             width: AppTheme.homeFabSize,
