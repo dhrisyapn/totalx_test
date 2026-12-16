@@ -40,6 +40,8 @@ dependencies:
   go_router: ^18.2.1
   google_fonts: ^9.0.0
   get: ^4.7.3
+  country_picker: ^2.0.28
+  phone_numbers_parser: ^9.2.6
 
 dev_dependencies:
   flutter_test:

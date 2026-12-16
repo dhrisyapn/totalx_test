@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:totalx_test/core/app_snackbar.dart';
+import 'package:totalx_test/core/widgets/app_snackbar.dart';
 
 /// Service facade for displaying standardized feedback snackbars.
 class SnackbarService {
