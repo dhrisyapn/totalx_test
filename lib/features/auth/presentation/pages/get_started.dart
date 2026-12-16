@@ -55,7 +55,7 @@ class GetStartedPage extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const Spacer(flex: 4),
+                    const Spacer(flex: 2),
                     const GoogleSignInButton(),
                     const SizedBox(height: 16),
                     const TermsAndPrivacyText(),

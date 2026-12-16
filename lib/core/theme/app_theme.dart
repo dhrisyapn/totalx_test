@@ -27,21 +27,6 @@ class AppTheme {
   static const Color homeAvatarBackground = Color(0xFFE0E0E0);
   static const Color homeAvatarIconColor = Color(0xFF757575);
 
-  // Login screen tokens
-  static const Color loginTitleColor = Color(0xFF161C2C);
-  static const Color loginSubtitleColor = Color(0xFF4F596C);
-  static const Color loginSoftBlue = Color(0xFFEBF0FF);
-  static const Color loginInputBorder = Color(0xFF9AA6BA);
-  static const Color loginDividerColor = Color(0xFFC8D0DC);
-  static const Color loginHintColor = Color(0xFF626D80);
-
-  // OTP screen tokens
-  static const Color otpBackButtonBorder = Color(0xFFCDD4E1);
-  static const Color otpAccentBlue = Color(0xFF2549CF);
-  static const Color otpBoxBorder = Color(0xFFB4BECE);
-  static const Color otpDisabledButtonBg = Color(0xFFE7EBF3);
-  static const Color otpDisabledButtonText = Color(0xFF525D72);
-
   // Add user sheet tokens
   static const Color addUserLabelColor = Color(0x99333333);
   static const Color addUserFieldBorder = Color(0x3D000000);
@@ -68,23 +53,6 @@ class AppTheme {
   static const double homeCardRadius = 12;
   static const double homeAvatarSize = 60;
   static const double homeFabSize = 60;
-
-  static const double loginHorizontalPadding = 24;
-  static const double loginHeaderHeight = 44;
-  static const double loginBadgeRadius = 99;
-  static const double loginIconBoxSize = 56;
-  static const double loginIconBoxRadius = 16;
-  static const double loginIconSize = 28;
-  static const double loginInputHeight = 54;
-  static const double loginInputRadius = 12;
-  static const double loginButtonHeight = 52;
-  static const double loginButtonRadius = 12;
-
-  static const double otpBackButtonSize = 44;
-  static const double otpBackIconSize = 20;
-  static const double otpBoxHeight = 54;
-  static const double otpBoxRadius = 10;
-  static const double otpFooterHeight = 44;
 
   static const double addUserSheetRadius = 16;
   static const double addUserMaxWidth = 380;
@@ -113,9 +81,9 @@ class AppTheme {
     color: primaryBlue,
   );
 
-  static TextStyle get googleButtonTextStyle => GoogleFonts.inter(
-    fontSize: 15,
-    fontWeight: FontWeight.w600,
+  static TextStyle get googleButtonTextStyle => GoogleFonts.montserrat(
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
     color: textBlack,
   );
 
@@ -165,97 +133,6 @@ class AppTheme {
     fontSize: 12,
     fontWeight: FontWeight.w500,
     color: homeCardTextColor,
-  );
-
-  static TextStyle get loginHeaderStyle => GoogleFonts.inter(
-    fontSize: 16,
-    fontWeight: FontWeight.w600,
-    color: loginTitleColor,
-    height: 22 / 16,
-  );
-
-  static TextStyle get loginStepBadgeStyle => GoogleFonts.inter(
-    fontSize: 11,
-    fontWeight: FontWeight.w700,
-    color: homeDarkSurface,
-    height: 16 / 11,
-    letterSpacing: 0.6,
-  );
-
-  static TextStyle get loginHeadlineStyle => GoogleFonts.inter(
-    fontSize: 28,
-    fontWeight: FontWeight.w700,
-    color: loginTitleColor,
-    height: 34 / 28,
-  );
-
-  static TextStyle get loginSubtitleStyle => GoogleFonts.inter(
-    fontSize: 15,
-    fontWeight: FontWeight.w400,
-    color: loginSubtitleColor,
-    height: 22 / 15,
-  );
-
-  static TextStyle get loginFieldLabelStyle => GoogleFonts.inter(
-    fontSize: 14,
-    fontWeight: FontWeight.w600,
-    color: loginTitleColor,
-    height: 20 / 14,
-  );
-
-  static TextStyle get loginCountryCodeStyle => GoogleFonts.inter(
-    fontSize: 15,
-    fontWeight: FontWeight.w600,
-    color: loginTitleColor,
-    height: 22 / 15,
-  );
-
-  static TextStyle get loginInputTextStyle => GoogleFonts.inter(
-    fontSize: 15,
-    fontWeight: FontWeight.w400,
-    color: loginTitleColor,
-    height: 22 / 15,
-  );
-
-  static TextStyle get loginInputHintStyle => GoogleFonts.inter(
-    fontSize: 15,
-    fontWeight: FontWeight.w400,
-    color: loginHintColor,
-    height: 22 / 15,
-  );
-
-  static TextStyle get loginPrimaryButtonTextStyle => GoogleFonts.inter(
-    fontSize: 15,
-    fontWeight: FontWeight.w600,
-    color: Colors.white,
-    height: 20 / 15,
-  );
-
-  static TextStyle get otpLinkTextStyle => GoogleFonts.inter(
-    fontSize: 14,
-    fontWeight: FontWeight.w600,
-    color: otpAccentBlue,
-    height: 20 / 14,
-  );
-
-  static TextStyle get otpMutedTextStyle => GoogleFonts.inter(
-    fontSize: 14,
-    fontWeight: FontWeight.w400,
-    color: loginSubtitleColor,
-    height: 20 / 14,
-  );
-
-  static TextStyle get otpDisabledButtonTextStyle => GoogleFonts.inter(
-    fontSize: 15,
-    fontWeight: FontWeight.w600,
-    color: otpDisabledButtonText,
-    height: 20 / 15,
-  );
-
-  static TextStyle get otpDigitTextStyle => GoogleFonts.inter(
-    fontSize: 18,
-    fontWeight: FontWeight.w600,
-    color: loginTitleColor,
   );
 
   static TextStyle get addUserTitleStyle => GoogleFonts.montserrat(

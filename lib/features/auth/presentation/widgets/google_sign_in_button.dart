@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:totalx_test/core/assets/app_assets.dart';
 import 'package:totalx_test/core/routes/app_routes.dart';
 import 'package:totalx_test/core/theme/app_theme.dart';
 
@@ -16,7 +17,7 @@ class GoogleSignInButton extends StatelessWidget {
       color: Colors.transparent,
       borderRadius: borderRadius,
       child: InkWell(
-        onTap: onTap ?? () => context.push(AppRoutes.login),
+        onTap: onTap ?? () => context.go(AppRoutes.home),
         borderRadius: borderRadius,
         child: Container(
           width: double.infinity,
@@ -27,9 +28,16 @@ class GoogleSignInButton extends StatelessWidget {
             borderRadius: borderRadius,
             border: Border.all(color: AppTheme.buttonBorder, width: 1),
           ),
-          child: Text(
-            'Continue With Mobile Number',
-            style: Theme.of(context).textTheme.titleSmall,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset(AppAssets.googleIcon, width: 24, height: 24),
+              const SizedBox(width: 10),
+              Text(
+                'Continue With Google',
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+            ],
           ),
         ),
       ),
