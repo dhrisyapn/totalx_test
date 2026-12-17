@@ -1,27 +1,72 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:totalx_test/features/home/data/datasource/home_datasource_impl.dart';
 import 'package:totalx_test/features/home/data/repositories/home_repository_impl.dart';
+import 'package:totalx_test/features/home/domain/entities/user_entity.dart';
 import 'package:totalx_test/features/home/domain/entities/user_exception.dart';
 import 'package:totalx_test/features/home/domain/usecases/add_user_usecase.dart';
+import 'package:totalx_test/features/home/domain/usecases/watch_users_usecase.dart';
 import 'package:totalx_test/features/home/presentation/states/home_state.dart';
 
-/// Manages user creation state and Firestore persistence.
+/// Manages Firestore user streaming, search filtering, and user creation.
 class HomeNotifier extends ChangeNotifier {
   HomeNotifier({
-    required AddUserUseCase addUserUseCase,
-  }) : _addUserUseCase = addUserUseCase;
+    required this._watchUsersUseCase,
+    required this._addUserUseCase,
+  }) {
+    startWatching();
+  }
 
   factory HomeNotifier.create() {
     final repository = HomeRepositoryImpl(HomeDataSourceImpl());
     return HomeNotifier(
+      watchUsersUseCase: WatchUsersUseCase(repository),
       addUserUseCase: AddUserUseCase(repository),
     );
   }
 
+  final WatchUsersUseCase _watchUsersUseCase;
   final AddUserUseCase _addUserUseCase;
 
+  StreamSubscription<List<UserEntity>>? _subscription;
   HomeState _state = const HomeState();
   HomeState get state => _state;
+
+  /// Begins or restarts listening to user updates.
+  void startWatching() {
+    _subscription?.cancel();
+    _state = _state.copyWith(status: HomeStatus.loading, clearError: true);
+    notifyListeners();
+
+    _subscription = _watchUsersUseCase().listen(
+      (users) {
+        _state = _state.copyWith(
+          status: HomeStatus.loaded,
+          users: users,
+          clearError: true,
+        );
+        notifyListeners();
+      },
+      onError: (Object error) {
+        final message = error is UserException
+            ? error.message
+            : 'Failed to load users: $error';
+        _state = _state.copyWith(
+          status: HomeStatus.error,
+          errorMessage: message,
+        );
+        notifyListeners();
+      },
+    );
+  }
+
+  /// Updates the active search query used to filter users by name or phone.
+  void updateSearchQuery(String query) {
+    if (_state.searchQuery == query) return;
+    _state = _state.copyWith(searchQuery: query);
+    notifyListeners();
+  }
 
   /// Clears any pending add-user error message.
   void clearAddUserError() {
@@ -43,14 +88,21 @@ class HomeNotifier extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await _addUserUseCase(
+      final created = await _addUserUseCase(
         name: name,
         age: age,
         phone: phone,
         imagePath: imagePath,
       );
 
+      final alreadyPresent = _state.users.any((u) => u.id == created.id);
+      final updatedUsers = alreadyPresent
+          ? _state.users
+          : [created, ..._state.users];
+
       _state = _state.copyWith(
+        status: HomeStatus.loaded,
+        users: updatedUsers,
         isAddingUser: false,
         clearAddUserError: true,
       );
@@ -71,5 +123,11 @@ class HomeNotifier extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
   }
 }

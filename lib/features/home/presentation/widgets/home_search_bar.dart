@@ -3,7 +3,16 @@ import 'package:totalx_test/core/theme/app_theme.dart';
 
 /// Search input pill paired with the dark filter button.
 class HomeSearchBar extends StatelessWidget {
-  const HomeSearchBar({super.key});
+  const HomeSearchBar({
+    super.key,
+    this.controller,
+    this.onChanged,
+    this.onClear,
+  });
+
+  final TextEditingController? controller;
+  final ValueChanged<String>? onChanged;
+  final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) {
@@ -26,6 +35,8 @@ class HomeSearchBar extends StatelessWidget {
               ),
               alignment: Alignment.center,
               child: TextField(
+                controller: controller,
+                onChanged: onChanged,
                 style: AppTheme.homeSearchInputStyle,
                 textAlignVertical: TextAlignVertical.center,
                 decoration: InputDecoration(
@@ -47,7 +58,32 @@ class HomeSearchBar extends StatelessWidget {
                       color: AppTheme.homeSearchIconColor,
                     ),
                   ),
-                  hintText: 'search by name',
+                  suffixIcon: controller == null
+                      ? null
+                      : ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: controller!,
+                          builder: (_, value, _) {
+                            if (value.text.isEmpty) {
+                              return const SizedBox.shrink();
+                            }
+                            return InkWell(
+                              onTap: () {
+                                controller!.clear();
+                                onClear?.call();
+                              },
+                              customBorder: const CircleBorder(),
+                              child: const Padding(
+                                padding: EdgeInsets.all(8),
+                                child: Icon(
+                                  Icons.close,
+                                  size: 16,
+                                  color: AppTheme.homeSearchIconColor,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                  hintText: 'search by name or phone',
                   hintStyle: AppTheme.homeSearchHintStyle,
                 ),
               ),

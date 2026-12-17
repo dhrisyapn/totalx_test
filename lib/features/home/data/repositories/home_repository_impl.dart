@@ -9,6 +9,9 @@ class HomeRepositoryImpl implements HomeRepositoryInterface {
   final HomeDataSourceInterface _dataSource;
 
   @override
+  Stream<List<UserEntity>> watchUsers() => _dataSource.watchUsers();
+
+  @override
   Future<UserEntity> addUser({
     required String name,
     required int age,

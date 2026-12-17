@@ -31,6 +31,49 @@ class HomeDataSourceImpl implements HomeDataSourceInterface {
   }
 
   @override
+  Stream<List<UserModel>> watchUsers() {
+    try {
+      final db = _resolveFirestore();
+      return db
+          .collection(_usersCollection)
+          .snapshots()
+          .map((snapshot) {
+            final users = snapshot.docs.map(UserModel.fromFirestore).toList();
+            users.sort((a, b) {
+              final aTime = a.createdAt;
+              final bTime = b.createdAt;
+              if (aTime == null && bTime == null) return 0;
+              if (aTime == null) return 1;
+              if (bTime == null) return -1;
+              return bTime.compareTo(aTime);
+            });
+            return users;
+          })
+          .handleError((Object error, StackTrace stackTrace) {
+            if (error is UserException) throw error;
+            if (error is FirebaseException) {
+              throw UserException(
+                error.message ?? 'Failed to load users (${error.code}).',
+                code: error.code,
+              );
+            }
+            throw UserException('Failed to load users: $error');
+          });
+    } on UserException catch (e) {
+      return Stream.error(e);
+    } on FirebaseException catch (e) {
+      return Stream.error(
+        UserException(
+          e.message ?? 'Failed to load users (${e.code}).',
+          code: e.code,
+        ),
+      );
+    } catch (e) {
+      return Stream.error(UserException('Failed to load users: $e'));
+    }
+  }
+
+  @override
   Future<UserModel> addUser({
     required String name,
     required int age,

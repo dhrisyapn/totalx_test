@@ -26,6 +26,8 @@ class AppTheme {
   static const Color homeCardTextColor = Color(0xCC000000);
   static const Color homeAvatarBackground = Color(0xFFE0E0E0);
   static const Color homeAvatarIconColor = Color(0xFF757575);
+  static const Color homeShimmerBase = Color(0xFFE0E0E0);
+  static const Color homeShimmerHighlight = Color(0xFFF5F5F5);
 
   // Add user sheet tokens
   static const Color addUserLabelColor = Color(0x99333333);
@@ -134,6 +136,12 @@ class AppTheme {
     fontSize: 12,
     fontWeight: FontWeight.w500,
     color: homeCardTextColor,
+  );
+
+  static TextStyle get homeEmptyStateStyle => GoogleFonts.montserrat(
+    fontSize: 13,
+    fontWeight: FontWeight.w500,
+    color: homeSectionTitleColor,
   );
 
   static TextStyle get addUserErrorStyle => GoogleFonts.montserrat(
