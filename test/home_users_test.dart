@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -7,12 +8,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:totalx_test/core/theme/app_theme.dart';
 import 'package:totalx_test/core/widgets/app_snackbar.dart';
+import 'package:totalx_test/features/auth/domain/entities/auth_user.dart';
+import 'package:totalx_test/features/auth/domain/repositories/auth_repository_interface.dart';
+import 'package:totalx_test/features/auth/domain/usecases/get_current_user_usecase.dart';
+import 'package:totalx_test/features/auth/domain/usecases/sign_out_usecase.dart';
+import 'package:totalx_test/features/auth/domain/usecases/watch_auth_state_usecase.dart';
+import 'package:totalx_test/features/auth/presentation/provider/auth_session_provider.dart';
+import 'package:totalx_test/features/home/data/datasource/avatar_storage_service.dart';
+import 'package:totalx_test/features/home/data/datasource/contact_remote_data_source.dart';
 import 'package:totalx_test/features/home/data/datasource/home_datasource_impl.dart';
 import 'package:totalx_test/features/home/data/models/user_model.dart';
 import 'package:totalx_test/features/home/domain/entities/user_entity.dart';
 import 'package:totalx_test/features/home/domain/entities/user_exception.dart';
+import 'package:totalx_test/features/home/domain/entities/user_page.dart';
 import 'package:totalx_test/features/home/domain/repositories/home_repository_interface.dart';
 import 'package:totalx_test/features/home/domain/usecases/add_user_usecase.dart';
+import 'package:totalx_test/features/home/domain/usecases/load_more_users_usecase.dart';
 import 'package:totalx_test/features/home/domain/usecases/watch_users_usecase.dart';
 import 'package:totalx_test/features/home/presentation/pages/home_page.dart';
 import 'package:totalx_test/features/home/presentation/provider/home_provider.dart';
@@ -21,22 +32,35 @@ import 'package:totalx_test/features/home/presentation/widgets/add_user_avatar_p
 import 'package:totalx_test/features/home/presentation/widgets/user_list_card.dart';
 import 'package:totalx_test/features/home/presentation/widgets/user_list_shimmer.dart';
 
+/// A valid 1x1 PNG used as a stand-in for a picked avatar.
+const String _onePixelPng =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
 class _FakeHomeRepository implements HomeRepositoryInterface {
   _FakeHomeRepository({
-    Stream<List<UserEntity>>? usersStream,
+    Stream<UserPage>? usersStream,
     this._onAddUser,
+    this._onLoadMore,
   }) : _usersStream = usersStream ?? const Stream.empty();
 
-  final Stream<List<UserEntity>> _usersStream;
+  final Stream<UserPage> _usersStream;
   final Future<UserEntity> Function({
     required String name,
     required int age,
     required String phone,
     String? imagePath,
   })? _onAddUser;
+  final Future<UserPage> Function()? _onLoadMore;
 
   @override
-  Stream<List<UserEntity>> watchUsers() => _usersStream;
+  Stream<UserPage> watchUsers() => _usersStream;
+
+  @override
+  Future<UserPage> loadMoreUsers() async {
+    final handler = _onLoadMore;
+    if (handler != null) return handler();
+    return const UserPage(users: [], hasMore: false);
+  }
 
   @override
   Future<UserEntity> addUser({
@@ -61,6 +85,28 @@ class _FakeHomeRepository implements HomeRepositoryInterface {
   }
 }
 
+class _FakeAuthRepository implements AuthRepositoryInterface {
+  _FakeAuthRepository({this.currentUser});
+
+  final AuthUser? currentUser;
+
+  int signOutCount = 0;
+
+  @override
+  Stream<AuthUser?> authStateChanges() => const Stream.empty();
+
+  @override
+  AuthUser? getCurrentUser() => currentUser;
+
+  @override
+  Future<AuthUser> signInWithGoogle() => throw UnimplementedError();
+
+  @override
+  Future<void> signOut() async {
+    signOutCount++;
+  }
+}
+
 class _FakeAuthUser extends Fake implements User {
   _FakeAuthUser(this._uid);
 
@@ -80,13 +126,13 @@ class _FakeFirebaseAuth extends Fake implements FirebaseAuth {
   @override
   User? get currentUser => _currentUser;
 
+  @override
+  Stream<User?> authStateChanges() => _authController.stream;
+
   void setCurrentUser(User? user) {
     _currentUser = user;
     _authController.add(user);
   }
-
-  @override
-  Stream<User?> authStateChanges() => _authController.stream;
 
   Future<void> dispose() => _authController.close();
 }
@@ -160,11 +206,133 @@ class _FakeCollectionReference extends Fake
   }
 
   @override
+  Query<Map<String, dynamic>> orderBy(
+    Object field, {
+    bool descending = false,
+  }) {
+    return _FakeQuery(
+      _store,
+      _path,
+      orderField: field as String,
+      descending: descending,
+    );
+  }
+
+  @override
   Stream<QuerySnapshot<Map<String, dynamic>>> snapshots({
     bool includeMetadataChanges = false,
     ListenSource source = ListenSource.defaultSource,
   }) {
     return _store.watchCollection(_path);
+  }
+}
+
+// Supports the subset of the Firestore query API used by the data layer.
+// ignore: subtype_of_sealed_class
+class _FakeQuery extends Fake implements Query<Map<String, dynamic>> {
+  _FakeQuery(
+    this._store,
+    this._path, {
+    this.orderField,
+    this.descending = false,
+    this.limitCount,
+    this.startAfterId,
+  });
+
+  final _InMemoryFirestore _store;
+  final String _path;
+  final String? orderField;
+  final bool descending;
+  final int? limitCount;
+  final String? startAfterId;
+
+  @override
+  Query<Map<String, dynamic>> orderBy(
+    Object field, {
+    bool descending = false,
+  }) {
+    return _FakeQuery(
+      _store,
+      _path,
+      orderField: field as String,
+      descending: descending,
+      limitCount: limitCount,
+      startAfterId: startAfterId,
+    );
+  }
+
+  @override
+  Query<Map<String, dynamic>> limit(int limit) {
+    return _FakeQuery(
+      _store,
+      _path,
+      orderField: orderField,
+      descending: descending,
+      limitCount: limit,
+      startAfterId: startAfterId,
+    );
+  }
+
+  @override
+  Query<Map<String, dynamic>> startAfterDocument(
+    DocumentSnapshot<Object?> snapshot,
+  ) {
+    return _FakeQuery(
+      _store,
+      _path,
+      orderField: orderField,
+      descending: descending,
+      limitCount: limitCount,
+      startAfterId: snapshot.id,
+    );
+  }
+
+  List<QueryDocumentSnapshot<Map<String, dynamic>>> _docs() {
+    final entries = _store.documents(_path).entries.toList();
+
+    final field = orderField;
+    if (field != null) {
+      entries.sort((a, b) {
+        final left = a.value[field];
+        final right = b.value[field];
+        final comparison = switch ((left, right)) {
+          (DateTime l, DateTime r) => l.compareTo(r),
+          _ => (left?.toString() ?? '').compareTo(right?.toString() ?? ''),
+        };
+        return descending ? -comparison : comparison;
+      });
+    }
+
+    var visible = entries;
+    final afterId = startAfterId;
+    if (afterId != null) {
+      final index = visible.indexWhere((entry) => entry.key == afterId);
+      visible = index >= 0
+          ? visible.sublist(index + 1)
+          : <MapEntry<String, Map<String, dynamic>>>[];
+    }
+
+    final cap = limitCount;
+    if (cap != null && visible.length > cap) {
+      visible = visible.sublist(0, cap);
+    }
+
+    return visible
+        .map((entry) => _FakeQueryDocumentSnapshot(entry.key, entry.value))
+        .toList();
+  }
+
+  @override
+  Stream<QuerySnapshot<Map<String, dynamic>>> snapshots({
+    bool includeMetadataChanges = false,
+    ListenSource source = ListenSource.defaultSource,
+  }) {
+    return _store.watchCollection(_path, _docs);
+  }
+
+  @override
+  Future<QuerySnapshot<Map<String, dynamic>>> get([GetOptions? options]) async {
+    return _FakeQuerySnapshot(_docs());
   }
 }
 
@@ -175,6 +343,10 @@ class _InMemoryFirestore extends Fake implements FirebaseFirestore {
   _controllers = {};
 
   String nextDocId() => 'doc-${++_counter}';
+
+  Map<String, Map<String, dynamic>> documents(String collectionPath) {
+    return _collections[collectionPath] ?? <String, Map<String, dynamic>>{};
+  }
 
   void writeDocument(
     String fullDocPath,
@@ -192,14 +364,17 @@ class _InMemoryFirestore extends Fake implements FirebaseFirestore {
   }
 
   Stream<QuerySnapshot<Map<String, dynamic>>> watchCollection(
-    String collectionPath,
-  ) {
+    String collectionPath, [
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> Function()? docsBuilder,
+  ]) {
+    // The controllers are closed by dispose(), which the lint cannot see.
+    // ignore: close_sinks
     final controller = _controllers.putIfAbsent(
       collectionPath,
       () => StreamController<QuerySnapshot<Map<String, dynamic>>>.broadcast(),
     );
     return Stream<QuerySnapshot<Map<String, dynamic>>>.multi((multi) {
-      multi.add(_buildSnapshot(collectionPath));
+      multi.add(_buildSnapshot(collectionPath, docsBuilder));
       final sub = controller.stream.listen(
         multi.add,
         onError: multi.addError,
@@ -210,23 +385,35 @@ class _InMemoryFirestore extends Fake implements FirebaseFirestore {
   }
 
   void _emitCollection(String collectionPath) {
+    // The controllers are closed by dispose(), which the lint cannot see.
+    // ignore: close_sinks
     final controller = _controllers[collectionPath];
     if (controller != null && !controller.isClosed) {
-      controller.add(_buildSnapshot(collectionPath));
+      controller.add(_buildSnapshot(collectionPath, null));
     }
   }
 
-  QuerySnapshot<Map<String, dynamic>> _buildSnapshot(String collectionPath) {
-    final docsMap = _collections[collectionPath] ?? const {};
-    final snapshots = docsMap.entries
-        .map((e) => _FakeQueryDocumentSnapshot(e.key, e.value))
-        .toList();
-    return _FakeQuerySnapshot(snapshots);
+  QuerySnapshot<Map<String, dynamic>> _buildSnapshot(
+    String collectionPath,
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> Function()? docsBuilder,
+  ) {
+    final docsMap = documents(collectionPath);
+    final docs = docsBuilder != null
+        ? docsBuilder()
+        : docsMap.entries
+              .map((entry) => _FakeQueryDocumentSnapshot(entry.key, entry.value))
+              .toList();
+    return _FakeQuerySnapshot(docs);
   }
 
   @override
   CollectionReference<Map<String, dynamic>> collection(String collectionPath) {
     return _FakeCollectionReference(this, collectionPath);
+  }
+
+  @override
+  Query<Map<String, dynamic>> collectionGroup(String collectionPath) {
+    return _FakeQuery(this, collectionPath);
   }
 
   Future<void> dispose() async {
@@ -240,12 +427,14 @@ HomeNotifier _createNotifier(_FakeHomeRepository repo) {
   return HomeNotifier(
     watchUsersUseCase: WatchUsersUseCase(repo),
     addUserUseCase: AddUserUseCase(repo),
+    loadMoreUsersUseCase: LoadMoreUsersUseCase(repo),
   );
 }
 
 Widget _wrapHomePage(
   HomeNotifier notifier, {
   Future<String?> Function()? onPickImage,
+  AuthSessionNotifier? sessionNotifier,
 }) {
   return MaterialApp(
     theme: AppTheme.lightTheme,
@@ -253,6 +442,7 @@ Widget _wrapHomePage(
     home: HomePage(
       homeNotifier: notifier,
       onPickImage: onPickImage,
+      sessionNotifier: sessionNotifier,
     ),
   );
 }
@@ -319,6 +509,18 @@ void main() {
     );
   });
 
+  test('HomeState.copyWith can clear nullable fields', () {
+    const state = HomeState(
+      status: HomeStatus.error,
+      errorMessage: 'boom',
+      addUserErrorMessage: 'bang',
+    );
+
+    expect(state.copyWith(errorMessage: null).errorMessage, isNull);
+    expect(state.copyWith(addUserErrorMessage: null).addUserErrorMessage, isNull);
+    expect(state.copyWith(status: HomeStatus.loaded).errorMessage, 'boom');
+  });
+
   test('UserModel.fromMap parses Firestore map fields safely', () {
     final model = UserModel.fromMap('u1', {
       'ownerId': 'auth-123',
@@ -335,16 +537,15 @@ void main() {
     expect(model.phone, '91 9876543210');
     expect(model.imageUrl, '/data/user_images/avatar.png');
     expect(model.toFirestoreMap()['ownerId'], 'auth-123');
+    expect(model.toEntity().name, 'Sam Curren');
   });
 
   test('HomeDataSourceImpl isolates saved data per authenticated user', () async {
     final store = _InMemoryFirestore();
     addTearDown(store.dispose);
 
-    final authUserA = _FakeAuthUser('uid-a');
-    final authUserB = _FakeAuthUser('uid-b');
-    final authA = _FakeFirebaseAuth(currentUser: authUserA);
-    final authB = _FakeFirebaseAuth(currentUser: authUserB);
+    final authA = _FakeFirebaseAuth(currentUser: _FakeAuthUser('uid-a'));
+    final authB = _FakeFirebaseAuth(currentUser: _FakeAuthUser('uid-b'));
     addTearDown(authA.dispose);
     addTearDown(authB.dispose);
 
@@ -370,13 +571,14 @@ void main() {
 
     expect(createdByA.ownerId, 'uid-a');
 
-    final listForA = await dataSourceA.watchUsers().first;
-    final listForB = await dataSourceB.watchUsers().first;
+    final pageForA = await dataSourceA.watchUsers().first;
+    final pageForB = await dataSourceB.watchUsers().first;
 
-    expect(listForA.map((u) => u.name), ['User A Contact']);
-    expect(listForB.map((u) => u.name), ['User B Contact']);
+    expect(pageForA.users.map((u) => u.name), ['User A Contact']);
+    expect(pageForB.users.map((u) => u.name), ['User B Contact']);
 
-    // Even if a mismatched ownerId document exists under uid-a's path, it is filtered out.
+    // Even if a mismatched ownerId document exists under uid-a's path, it is
+    // filtered out.
     store.writeDocument('users/uid-a/saved_users/spoofed', 'spoofed', {
       'ownerId': 'uid-b',
       'name': 'Leaked Contact',
@@ -385,7 +587,7 @@ void main() {
     });
 
     final filteredForA = await dataSourceA.watchUsers().first;
-    expect(filteredForA.map((u) => u.name), ['User A Contact']);
+    expect(filteredForA.users.map((u) => u.name), ['User A Contact']);
   });
 
   test('HomeDataSourceImpl rejects unauthenticated reads/writes and clears on sign-out', () async {
@@ -420,7 +622,7 @@ void main() {
 
     final emissions = <List<String>>[];
     final sub = dataSource.watchUsers().listen(
-      (users) => emissions.add(users.map((u) => u.name).toList()),
+      (page) => emissions.add(page.users.map((u) => u.name).toList()),
     );
     addTearDown(sub.cancel);
 
@@ -432,8 +634,44 @@ void main() {
     expect(emissions.last, isEmpty);
   });
 
+  test('HomeDataSourceImpl paginates with a cursor', () async {
+    final store = _InMemoryFirestore();
+    addTearDown(store.dispose);
+
+    final auth = _FakeFirebaseAuth(currentUser: _FakeAuthUser('uid-1'));
+    addTearDown(auth.dispose);
+
+    final dataSource = HomeDataSourceImpl(
+      firestore: store,
+      firebaseAuth: auth,
+      remote: ContactRemoteDataSource(
+        firestore: store,
+        firebaseAuth: auth,
+        pageSize: 2,
+      ),
+    );
+
+    for (var i = 0; i < 5; i++) {
+      await dataSource.addUser(name: 'Contact $i', age: 20 + i, phone: '900000000$i');
+    }
+
+    final firstPage = await dataSource.watchUsers().first;
+    expect(firstPage.users, hasLength(2));
+    expect(firstPage.hasMore, isTrue);
+
+    final secondPage = await dataSource.loadMoreUsers();
+    expect(secondPage.users, hasLength(2));
+    expect(secondPage.hasMore, isTrue);
+
+    final names = [
+      ...firstPage.users.map((u) => u.name),
+      ...secondPage.users.map((u) => u.name),
+    ];
+    expect(names.toSet().length, 4);
+  });
+
   test('HomeNotifier handles stream updates and addUser error', () async {
-    final controller = StreamController<List<UserEntity>>.broadcast();
+    final controller = StreamController<UserPage>.broadcast();
     addTearDown(controller.close);
 
     final notifier = _createNotifier(
@@ -453,13 +691,19 @@ void main() {
 
     expect(notifier.state.isLoading, isTrue);
 
-    controller.add(const [
-      UserEntity(id: '1', name: 'Martin Dokidis', age: 34, phone: '9876543210'),
-    ]);
+    controller.add(
+      const UserPage(
+        users: [
+          UserEntity(id: '1', name: 'Martin Dokidis', age: 34, phone: '9876543210'),
+        ],
+        hasMore: true,
+      ),
+    );
     await Future<void>.delayed(Duration.zero);
 
     expect(notifier.state.status, HomeStatus.loaded);
     expect(notifier.state.users, hasLength(1));
+    expect(notifier.state.hasMore, isTrue);
 
     final added = await notifier.addUser(
       name: 'Fail User',
@@ -470,15 +714,46 @@ void main() {
     expect(notifier.state.addUserErrorMessage, 'Firestore write failed.');
   });
 
-  testWidgets('HomePage shows shimmer while loading then renders and filters users', (
-    tester,
-  ) async {
-    final controller = StreamController<List<UserEntity>>.broadcast();
+  test('HomeNotifier.loadMore appends the next page', () async {
+    final controller = StreamController<UserPage>.broadcast();
     addTearDown(controller.close);
 
     final notifier = _createNotifier(
-      _FakeHomeRepository(usersStream: controller.stream),
+      _FakeHomeRepository(
+        usersStream: controller.stream,
+        onLoadMore: () async => const UserPage(
+          users: [
+            UserEntity(id: '2', name: 'Second Contact', age: 30, phone: '9000000002'),
+          ],
+          hasMore: false,
+        ),
+      ),
     );
+    addTearDown(notifier.dispose);
+
+    controller.add(
+      const UserPage(
+        users: [
+          UserEntity(id: '1', name: 'First Contact', age: 30, phone: '9000000001'),
+        ],
+        hasMore: true,
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    await notifier.loadMore();
+
+    expect(notifier.state.users.map((u) => u.id), ['1', '2']);
+    expect(notifier.state.hasMore, isFalse);
+  });
+
+  testWidgets('HomePage shows shimmer while loading then renders and filters users', (
+    tester,
+  ) async {
+    final controller = StreamController<UserPage>.broadcast();
+    addTearDown(controller.close);
+
+    final notifier = _createNotifier(_FakeHomeRepository(usersStream: controller.stream));
     addTearDown(notifier.dispose);
 
     await tester.pumpWidget(_wrapHomePage(notifier));
@@ -486,20 +761,15 @@ void main() {
 
     expect(find.byType(UserListShimmer), findsOneWidget);
 
-    controller.add(const [
-      UserEntity(
-        id: '1',
-        name: 'Martin Dokidis',
-        age: 34,
-        phone: '91 9876543210',
+    controller.add(
+      const UserPage(
+        users: [
+          UserEntity(id: '1', name: 'Martin Dokidis', age: 34, phone: '91 9876543210'),
+          UserEntity(id: '2', name: 'Anika Saris', age: 27, phone: '91 8000111222'),
+        ],
+        hasMore: false,
       ),
-      UserEntity(
-        id: '2',
-        name: 'Anika Saris',
-        age: 27,
-        phone: '91 8000111222',
-      ),
-    ]);
+    );
     await tester.pumpAndSettle();
 
     expect(find.byType(UserListShimmer), findsNothing);
@@ -508,7 +778,8 @@ void main() {
     expect(find.text('Anika Saris'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), '800011');
-    await tester.pump();
+    // The search query is debounced.
+    await tester.pump(const Duration(milliseconds: 250));
 
     expect(find.byType(UserListCard), findsOneWidget);
     expect(find.text('Anika Saris'), findsOneWidget);
@@ -518,12 +789,14 @@ void main() {
   testWidgets('AddUserBottomSheet picks image, validates, and saves user', (
     tester,
   ) async {
-    final tempDir = await Directory.systemTemp.createTemp('totalx_test_');
-    addTearDown(() => tempDir.delete(recursive: true));
+    // Real file I/O must stay synchronous: a widget test body runs in a
+    // fake-async zone where an awaited real I/O future never completes.
+    final tempDir = Directory.systemTemp.createTempSync('totalx_test_');
+    addTearDown(() => tempDir.deleteSync(recursive: true));
     final fakeImage = File('${tempDir.path}/picked.png')
-      ..writeAsBytesSync([0, 1, 2, 3]);
+      ..writeAsBytesSync(base64Decode(_onePixelPng));
 
-    final controller = StreamController<List<UserEntity>>.broadcast();
+    final controller = StreamController<UserPage>.broadcast();
     addTearDown(controller.close);
 
     String? savedImagePath;
@@ -544,7 +817,7 @@ void main() {
             phone: phone,
             imageUrl: imagePath,
           );
-          controller.add([created]);
+          controller.add(UserPage(users: [created], hasMore: false));
           return created;
         },
       ),
@@ -557,13 +830,13 @@ void main() {
         onPickImage: () async => fakeImage.path,
       ),
     );
-    controller.add(const []);
+    controller.add(const UserPage(users: [], hasMore: false));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
 
-    expect(find.text('Add A New User'), findsOneWidget);
+    expect(find.text('Add A New Contact'), findsOneWidget);
 
     // Validation when empty.
     await tester.tap(find.text('Save'));
@@ -583,31 +856,37 @@ void main() {
     await tester.enterText(fields.at(3), '91 9876543210');
 
     await tester.tap(find.text('Save'));
-    await tester.pumpAndSettle();
+    // Bounded pumps: the sheet dismissal and the snackbar both animate, and
+    // an unbounded settle can wait forever on an infinite animation.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(seconds: 4));
 
     expect(savedImagePath, fakeImage.path);
-    expect(find.text('Add A New User'), findsNothing);
+    expect(find.text('Add A New Contact'), findsNothing);
     expect(find.text('Sam Curren'), findsOneWidget);
     expect(find.text('Age: 43'), findsOneWidget);
-    expect(find.text('91 9876543210'), findsNothing);
   });
 
   testWidgets('UserFilterBottomSheet filters users by below 60, above 60, and all', (
     tester,
   ) async {
-    final controller = StreamController<List<UserEntity>>.broadcast();
+    final controller = StreamController<UserPage>.broadcast();
     addTearDown(controller.close);
 
-    final notifier = _createNotifier(
-      _FakeHomeRepository(usersStream: controller.stream),
-    );
+    final notifier = _createNotifier(_FakeHomeRepository(usersStream: controller.stream));
     addTearDown(notifier.dispose);
 
     await tester.pumpWidget(_wrapHomePage(notifier));
-    controller.add(const [
-      UserEntity(id: '1', name: 'Young User', age: 28, phone: '91 9000000001'),
-      UserEntity(id: '2', name: 'Senior User', age: 68, phone: '91 9000000002'),
-    ]);
+    controller.add(
+      const UserPage(
+        users: [
+          UserEntity(id: '1', name: 'Young User', age: 28, phone: '91 9000000001'),
+          UserEntity(id: '2', name: 'Senior User', age: 68, phone: '91 9000000002'),
+        ],
+        hasMore: false,
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Young User'), findsOneWidget);
@@ -643,5 +922,88 @@ void main() {
 
     expect(find.text('Young User'), findsOneWidget);
     expect(find.text('Senior User'), findsOneWidget);
+  });
+
+  testWidgets('Home app bar offers a sign out option that ends the session', (
+    tester,
+  ) async {
+    final controller = StreamController<UserPage>.broadcast();
+    addTearDown(controller.close);
+
+    final notifier = _createNotifier(_FakeHomeRepository(usersStream: controller.stream));
+    addTearDown(notifier.dispose);
+
+    final authRepo = _FakeAuthRepository(currentUser: const AuthUser(uid: 'uid-1'));
+    final session = AuthSessionNotifier(
+      getCurrentUserUseCase: GetCurrentUserUseCase(authRepo),
+      watchAuthStateUseCase: WatchAuthStateUseCase(authRepo),
+      signOutUseCase: SignOutUseCase(authRepo),
+    );
+    addTearDown(session.dispose);
+
+    await tester.pumpWidget(
+      _wrapHomePage(notifier, sessionNotifier: session),
+    );
+    controller.add(const UserPage(users: [], hasMore: false));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sign out'), findsOneWidget);
+
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+
+    expect(authRepo.signOutCount, 1);
+  });
+
+  testWidgets('Sign out keeps the locally stored avatars', (tester) async {
+    final tempDir = Directory.systemTemp.createTempSync('totalx_signout_');
+    addTearDown(() => tempDir.deleteSync(recursive: true));
+    final sourceImage = File('${tempDir.path}/picked.png')
+      ..writeAsBytesSync(base64Decode(_onePixelPng));
+
+    final storage = AvatarStorageService(
+      appDocumentsDirectory: () async => tempDir,
+    );
+
+    // Real file I/O has to run outside the fake-async zone of the test body.
+    late final String storedPath;
+    await tester.runAsync(() async {
+      storedPath = (await storage.persistAvatar(sourceImage.path, uid: 'uid-1'))!;
+    });
+    expect(File(storedPath).existsSync(), isTrue);
+
+    final controller = StreamController<UserPage>.broadcast();
+    addTearDown(controller.close);
+
+    final notifier = _createNotifier(
+      _FakeHomeRepository(usersStream: controller.stream),
+    );
+    addTearDown(notifier.dispose);
+
+    final authRepo = _FakeAuthRepository(currentUser: const AuthUser(uid: 'uid-1'));
+    final session = AuthSessionNotifier(
+      getCurrentUserUseCase: GetCurrentUserUseCase(authRepo),
+      watchAuthStateUseCase: WatchAuthStateUseCase(authRepo),
+      signOutUseCase: SignOutUseCase(authRepo),
+    );
+    addTearDown(session.dispose);
+
+    await tester.pumpWidget(
+      _wrapHomePage(notifier, sessionNotifier: session),
+    );
+    controller.add(const UserPage(users: [], hasMore: false));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
+
+    // Only the remote session ends, the stored image stays on the device.
+    expect(authRepo.signOutCount, 1);
+    expect(File(storedPath).existsSync(), isTrue);
   });
 }

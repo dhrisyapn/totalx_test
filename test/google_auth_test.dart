@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:totalx_test/core/routes/app_routes.dart';
 import 'package:totalx_test/core/theme/app_theme.dart';
@@ -11,6 +10,7 @@ import 'package:totalx_test/features/auth/domain/entities/auth_user.dart';
 import 'package:totalx_test/features/auth/domain/repositories/auth_repository_interface.dart';
 import 'package:totalx_test/features/auth/domain/usecases/get_current_user_usecase.dart';
 import 'package:totalx_test/features/auth/domain/usecases/sign_in_with_google_usecase.dart';
+import 'package:totalx_test/features/auth/domain/usecases/sign_out_usecase.dart';
 import 'package:totalx_test/features/auth/domain/usecases/watch_auth_state_usecase.dart';
 import 'package:totalx_test/features/auth/presentation/pages/get_started.dart';
 import 'package:totalx_test/features/auth/presentation/provider/auth_provider.dart';
@@ -30,6 +30,8 @@ class _FakeAuthRepository implements AuthRepositoryInterface {
   final AuthUser? _currentUser;
   final Stream<AuthUser?> _authStream;
 
+  int signOutCount = 0;
+
   @override
   Future<AuthUser> signInWithGoogle() => _onSignIn();
 
@@ -38,21 +40,17 @@ class _FakeAuthRepository implements AuthRepositoryInterface {
 
   @override
   Stream<AuthUser?> authStateChanges() => _authStream;
+
+  @override
+  Future<void> signOut() async {
+    signOutCount++;
+  }
 }
 
-Widget _buildRouterApp(AuthNotifier notifier) {
-  final router = GoRouter(
-    initialLocation: AppRoutes.getStarted,
-    routes: [
-      GoRoute(
-        path: AppRoutes.getStarted,
-        builder: (_, _) => GetStartedPage(authNotifier: notifier),
-      ),
-      GoRoute(
-        path: AppRoutes.home,
-        builder: (_, _) => const HomePage(),
-      ),
-    ],
+Widget _buildRouterApp(AuthNotifier notifier, AuthSessionNotifier session) {
+  final router = AppRoutes.createRouter(
+    sessionNotifier: session,
+    getStartedBuilder: (context) => GetStartedPage(authNotifier: notifier),
   );
 
   return MaterialApp.router(
@@ -129,12 +127,24 @@ void main() {
     tester,
   ) async {
     final completer = Completer<AuthUser>();
-    final notifier = AuthNotifier(
-      SignInWithGoogleUseCase(_FakeAuthRepository(() => completer.future)),
+    final authController = StreamController<AuthUser?>.broadcast();
+    addTearDown(authController.close);
+
+    final repo = _FakeAuthRepository(
+      () => completer.future,
+      authStream: authController.stream,
     );
+    final session = AuthSessionNotifier(
+      getCurrentUserUseCase: GetCurrentUserUseCase(repo),
+      watchAuthStateUseCase: WatchAuthStateUseCase(repo),
+      signOutUseCase: SignOutUseCase(repo),
+    );
+    addTearDown(session.dispose);
+
+    final notifier = AuthNotifier(SignInWithGoogleUseCase(repo));
     addTearDown(notifier.dispose);
 
-    await tester.pumpWidget(_buildRouterApp(notifier));
+    await tester.pumpWidget(_buildRouterApp(notifier, session));
     await tester.pumpAndSettle();
 
     final googleButton = find.byType(GoogleSignInButton);
@@ -146,22 +156,27 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
     completer.complete(const AuthUser(uid: 'user-1'));
+    authController.add(const AuthUser(uid: 'user-1'));
     await tester.pumpAndSettle();
 
     expect(find.byType(HomePage), findsOneWidget);
   });
 
   testWidgets('GetStartedPage shows snackbar on sign-in error', (tester) async {
-    final notifier = AuthNotifier(
-      SignInWithGoogleUseCase(
-        _FakeAuthRepository(
-          () async => throw const AuthException('Network error.'),
-        ),
-      ),
+    final repo = _FakeAuthRepository(
+      () async => throw const AuthException('Network error.'),
     );
+    final session = AuthSessionNotifier(
+      getCurrentUserUseCase: GetCurrentUserUseCase(repo),
+      watchAuthStateUseCase: WatchAuthStateUseCase(repo),
+      signOutUseCase: SignOutUseCase(repo),
+    );
+    addTearDown(session.dispose);
+
+    final notifier = AuthNotifier(SignInWithGoogleUseCase(repo));
     addTearDown(notifier.dispose);
 
-    await tester.pumpWidget(_buildRouterApp(notifier));
+    await tester.pumpWidget(_buildRouterApp(notifier, session));
     await tester.pumpAndSettle();
 
     final googleButton = find.byType(GoogleSignInButton);
@@ -188,6 +203,7 @@ void main() {
     final session = AuthSessionNotifier(
       getCurrentUserUseCase: GetCurrentUserUseCase(repo),
       watchAuthStateUseCase: WatchAuthStateUseCase(repo),
+      signOutUseCase: SignOutUseCase(repo),
     );
     addTearDown(session.dispose);
 
@@ -196,7 +212,7 @@ void main() {
 
     final router = AppRoutes.createRouter(
       sessionNotifier: session,
-      getStartedBuilder: () => GetStartedPage(authNotifier: authNotifier),
+      getStartedBuilder: (context) => GetStartedPage(authNotifier: authNotifier),
     );
 
     await tester.pumpWidget(
@@ -216,5 +232,30 @@ void main() {
 
     expect(find.byType(GetStartedPage), findsOneWidget);
     expect(find.byType(HomePage), findsNothing);
+  });
+
+  test('AuthSessionNotifier.signOut ends the session and clears the user', () async {
+    final controller = StreamController<AuthUser?>.broadcast();
+    addTearDown(controller.close);
+
+    final repo = _FakeAuthRepository(
+      () async => const AuthUser(uid: 'user-1'),
+      currentUser: const AuthUser(uid: 'user-1'),
+      authStream: controller.stream,
+    );
+    final session = AuthSessionNotifier(
+      getCurrentUserUseCase: GetCurrentUserUseCase(repo),
+      watchAuthStateUseCase: WatchAuthStateUseCase(repo),
+      signOutUseCase: SignOutUseCase(repo),
+    );
+    addTearDown(session.dispose);
+
+    expect(session.isAuthenticated, isTrue);
+
+    await session.signOut();
+
+    expect(repo.signOutCount, 1);
+    expect(session.isAuthenticated, isFalse);
+    expect(session.currentUser, isNull);
   });
 }

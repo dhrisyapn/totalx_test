@@ -5,6 +5,7 @@ import 'package:totalx_test/features/auth/domain/entities/auth_user.dart';
 import 'package:totalx_test/features/auth/domain/repositories/auth_repository_interface.dart';
 import 'package:totalx_test/features/auth/domain/usecases/get_current_user_usecase.dart';
 import 'package:totalx_test/features/auth/domain/usecases/sign_in_with_google_usecase.dart';
+import 'package:totalx_test/features/auth/domain/usecases/sign_out_usecase.dart';
 import 'package:totalx_test/features/auth/domain/usecases/watch_auth_state_usecase.dart';
 import 'package:totalx_test/features/auth/presentation/pages/get_started.dart';
 import 'package:totalx_test/features/auth/presentation/provider/auth_provider.dart';
@@ -21,6 +22,9 @@ class _FakeAuthRepository implements AuthRepositoryInterface {
   Future<AuthUser> signInWithGoogle() {
     throw UnimplementedError();
   }
+
+  @override
+  Future<void> signOut() async {}
 }
 
 void main() {
@@ -29,6 +33,7 @@ void main() {
     final session = AuthSessionNotifier(
       getCurrentUserUseCase: GetCurrentUserUseCase(repo),
       watchAuthStateUseCase: WatchAuthStateUseCase(repo),
+      signOutUseCase: SignOutUseCase(repo),
     );
     addTearDown(session.dispose);
 
@@ -37,7 +42,7 @@ void main() {
 
     final router = AppRoutes.createRouter(
       sessionNotifier: session,
-      getStartedBuilder: () => GetStartedPage(authNotifier: authNotifier),
+      getStartedBuilder: (context) => GetStartedPage(authNotifier: authNotifier),
     );
 
     await tester.pumpWidget(MyApp(router: router));
