@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:totalx_test/core/services/pending_image_service.dart';
 import 'package:totalx_test/core/services/snackbar_service.dart';
 import 'package:totalx_test/core/theme/app_theme.dart';
 import 'package:totalx_test/core/widgets/floating_bottom_sheet.dart';
@@ -19,6 +20,15 @@ class AddUserBottomSheet extends StatefulWidget {
 
   final HomeNotifier homeNotifier;
   final Future<String?> Function()? onPickImage;
+
+  /// Maximum length of the stored name.
+  static const int maxNameLength = 120;
+
+  /// Maximum length of the stored contact number.
+  static const int maxPhoneLength = 24;
+
+  /// Highest accepted age.
+  static const int maxAge = 120;
 
   /// Shows the add-user bottom sheet UI.
   static Future<void> show(
@@ -45,6 +55,9 @@ class _AddUserBottomSheetState extends State<AddUserBottomSheet> {
   final _phoneController = TextEditingController();
   final _imagePicker = ImagePicker();
 
+  /// Characters allowed in a contact number.
+  static final RegExp _phonePattern = RegExp(r'^[0-9+\-\s()]+$');
+
   String? _selectedImagePath;
   String? _nameError;
   String? _ageError;
@@ -55,6 +68,9 @@ class _AddUserBottomSheetState extends State<AddUserBottomSheet> {
   void initState() {
     super.initState();
     widget.homeNotifier.clearAddUserError();
+    // An image that was recovered after the activity was killed is offered
+    // back to the user as the pre-selected avatar.
+    _selectedImagePath = PendingImageService.takePendingImagePath();
   }
 
   @override
@@ -80,10 +96,10 @@ class _AddUserBottomSheetState extends State<AddUserBottomSheet> {
           _pickerError = null;
         });
       }
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       setState(() {
-        _pickerError = 'Could not open gallery: $e';
+        _pickerError = 'Could not open the gallery. Please try again.';
       });
     }
   }
@@ -93,11 +109,21 @@ class _AddUserBottomSheetState extends State<AddUserBottomSheet> {
     final age = int.tryParse(_ageController.text.trim());
     final phone = _phoneController.text.trim();
 
-    final nameError = name.isEmpty ? 'Please enter a name' : null;
-    final ageError = (age == null || age <= 0)
+    final nameError = name.isEmpty
+        ? 'Please enter a name'
+        : name.length > AddUserBottomSheet.maxNameLength
+        ? 'Name is too long'
+        : null;
+    final ageError = (age == null || age <= 0 || age > AddUserBottomSheet.maxAge)
         ? 'Please enter a valid age'
         : null;
-    final phoneError = phone.isEmpty ? 'Please enter a contact number' : null;
+    final phoneError = phone.isEmpty
+        ? 'Please enter a contact number'
+        : phone.length > AddUserBottomSheet.maxPhoneLength
+        ? 'Contact number is too long'
+        : !_phonePattern.hasMatch(phone)
+        ? 'Please enter a valid contact number'
+        : null;
 
     setState(() {
       _nameError = nameError;
@@ -125,7 +151,7 @@ class _AddUserBottomSheetState extends State<AddUserBottomSheet> {
     if (!mounted) return;
     if (success) {
       Navigator.of(context).pop();
-      SnackbarService.showSuccess('User added successfully.');
+      SnackbarService.showSuccess('Contact added successfully.');
     }
   }
 
@@ -148,7 +174,7 @@ class _AddUserBottomSheetState extends State<AddUserBottomSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Add A New User', style: AppTheme.addUserTitleStyle),
+                const Text('Add A New Contact', style: AppTheme.addUserTitleStyle),
                 const SizedBox(height: 14),
                 Center(
                   child: AddUserAvatarPicker(
@@ -166,6 +192,7 @@ class _AddUserBottomSheetState extends State<AddUserBottomSheet> {
                   keyboardType: TextInputType.name,
                   textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
+                  maxLength: AddUserBottomSheet.maxNameLength,
                   onChanged: (_) {
                     if (_nameError != null) {
                       setState(() => _nameError = null);

@@ -15,6 +15,7 @@ class AddUserFormField extends StatelessWidget {
     this.textInputAction,
     this.textCapitalization = TextCapitalization.none,
     this.inputFormatters,
+    this.maxLength,
     this.onChanged,
   });
 
@@ -27,6 +28,10 @@ class AddUserFormField extends StatelessWidget {
   final TextInputAction? textInputAction;
   final TextCapitalization textCapitalization;
   final List<TextInputFormatter>? inputFormatters;
+
+  /// Maximum number of characters accepted by the field.
+  final int? maxLength;
+
   final ValueChanged<String>? onChanged;
 
   OutlineInputBorder _buildBorder(Color color) {
@@ -38,6 +43,11 @@ class AddUserFormField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final formatters = <TextInputFormatter>[
+      if (maxLength != null) LengthLimitingTextInputFormatter(maxLength!),
+      ...?inputFormatters,
+    ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -52,7 +62,7 @@ class AddUserFormField extends StatelessWidget {
           keyboardType: keyboardType,
           textInputAction: textInputAction,
           textCapitalization: textCapitalization,
-          inputFormatters: inputFormatters,
+          inputFormatters: formatters,
           onChanged: onChanged,
           style: AppTheme.addUserInputStyle,
           decoration: InputDecoration(
