@@ -25,8 +25,10 @@ class GoogleSignInButton extends StatelessWidget {
         borderRadius: borderRadius,
         child: Container(
           width: double.infinity,
-          height: AppTheme.buttonHeight,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          constraints: const BoxConstraints(
+            minHeight: AppTheme.buttonHeight,
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: borderRadius,

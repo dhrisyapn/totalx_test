@@ -31,20 +31,25 @@ class AddUserActionButton extends StatelessWidget {
       child: InkWell(
         onTap: isInteractive ? onTap : null,
         borderRadius: radius,
-        child: SizedBox(
-          width: AppTheme.addUserButtonWidth,
-          height: AppTheme.addUserButtonHeight,
-          child: Center(
-            child: isLoading
-                ? SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: textStyle.color ?? Colors.white,
-                    ),
-                  )
-                : Text(label, style: textStyle),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minWidth: AppTheme.addUserButtonWidth,
+            minHeight: AppTheme.addUserButtonHeight,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Center(
+              child: isLoading
+                  ? SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: textStyle.color ?? Colors.white,
+                      ),
+                    )
+                  : Text(label, style: textStyle),
+            ),
           ),
         ),
       ),
