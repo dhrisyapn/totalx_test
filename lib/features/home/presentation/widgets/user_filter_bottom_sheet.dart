@@ -52,8 +52,8 @@ class UserFilterBottomSheet extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16),
                   child: Text('Sort', style: AppTheme.filterTitleStyle),
                 ),
                 const SizedBox(height: 12),

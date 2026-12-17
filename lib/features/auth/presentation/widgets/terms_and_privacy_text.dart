@@ -11,13 +11,13 @@ class TermsAndPrivacyText extends StatelessWidget {
       child: Text.rich(
         TextSpan(
           style: Theme.of(context).textTheme.bodySmall,
-          children: [
-            const TextSpan(text: 'By Continuing, I agree to TotalX’s '),
+          children: const [
+            TextSpan(text: 'By Continuing, I agree to TotalX’s '),
             TextSpan(
               text: 'Terms and condition',
               style: AppTheme.termsLinkStyle,
             ),
-            const TextSpan(text: ' &\n'),
+            TextSpan(text: ' &\n'),
             TextSpan(
               text: 'privacy policy',
               style: AppTheme.termsLinkStyle,
