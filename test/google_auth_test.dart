@@ -22,10 +22,9 @@ import 'package:totalx_test/features/home/presentation/pages/home_page.dart';
 class _FakeAuthRepository implements AuthRepositoryInterface {
   _FakeAuthRepository(
     this._onSignIn, {
-    AuthUser? currentUser,
+    this._currentUser,
     Stream<AuthUser?>? authStream,
-  }) : _currentUser = currentUser,
-       _authStream = authStream ?? const Stream.empty();
+  }) : _authStream = authStream ?? const Stream.empty();
 
   final Future<AuthUser> Function() _onSignIn;
   final AuthUser? _currentUser;
@@ -136,8 +135,12 @@ void main() {
     addTearDown(notifier.dispose);
 
     await tester.pumpWidget(_buildRouterApp(notifier));
+    await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(GoogleSignInButton));
+    final googleButton = find.byType(GoogleSignInButton);
+    await tester.ensureVisible(googleButton);
+    await tester.pumpAndSettle();
+    await tester.tap(googleButton);
     await tester.pump();
 
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -159,8 +162,12 @@ void main() {
     addTearDown(notifier.dispose);
 
     await tester.pumpWidget(_buildRouterApp(notifier));
+    await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(GoogleSignInButton));
+    final googleButton = find.byType(GoogleSignInButton);
+    await tester.ensureVisible(googleButton);
+    await tester.pumpAndSettle();
+    await tester.tap(googleButton);
     await tester.pumpAndSettle();
 
     expect(find.byType(HomePage), findsNothing);

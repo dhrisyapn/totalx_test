@@ -10,7 +10,10 @@ class UserModel extends UserEntity {
     required super.phone,
     super.imageUrl,
     super.createdAt,
+    this.ownerId,
   });
+
+  final String? ownerId;
 
   factory UserModel.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data() ?? const <String, dynamic>{};
@@ -33,6 +36,7 @@ class UserModel extends UserEntity {
         : null;
 
     final rawImageUrl = (map['imageUrl'] as String?)?.trim();
+    final rawOwnerId = (map['ownerId'] as String?)?.trim();
 
     return UserModel(
       id: id,
@@ -43,11 +47,13 @@ class UserModel extends UserEntity {
           ? null
           : rawImageUrl,
       createdAt: createdAt,
+      ownerId: (rawOwnerId == null || rawOwnerId.isEmpty) ? null : rawOwnerId,
     );
   }
 
   Map<String, dynamic> toFirestoreMap() {
     return {
+      if (ownerId != null && ownerId!.isNotEmpty) 'ownerId': ownerId,
       'name': name,
       'age': age,
       'phone': phone,

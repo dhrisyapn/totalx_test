@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:totalx_test/core/theme/app_theme.dart';
 import 'package:totalx_test/core/widgets/app_snackbar.dart';
+import 'package:totalx_test/features/home/data/datasource/home_datasource_impl.dart';
 import 'package:totalx_test/features/home/data/models/user_model.dart';
 import 'package:totalx_test/features/home/domain/entities/user_entity.dart';
 import 'package:totalx_test/features/home/domain/entities/user_exception.dart';
@@ -55,6 +58,181 @@ class _FakeHomeRepository implements HomeRepositoryInterface {
         imageUrl: imagePath,
       ),
     );
+  }
+}
+
+class _FakeAuthUser extends Fake implements User {
+  _FakeAuthUser(this._uid);
+
+  final String _uid;
+
+  @override
+  String get uid => _uid;
+}
+
+class _FakeFirebaseAuth extends Fake implements FirebaseAuth {
+  _FakeFirebaseAuth({this._currentUser});
+
+  final StreamController<User?> _authController =
+      StreamController<User?>.broadcast();
+  User? _currentUser;
+
+  @override
+  User? get currentUser => _currentUser;
+
+  void setCurrentUser(User? user) {
+    _currentUser = user;
+    _authController.add(user);
+  }
+
+  @override
+  Stream<User?> authStateChanges() => _authController.stream;
+
+  Future<void> dispose() => _authController.close();
+}
+
+// ignore: subtype_of_sealed_class
+class _FakeQueryDocumentSnapshot extends Fake
+    implements QueryDocumentSnapshot<Map<String, dynamic>> {
+  _FakeQueryDocumentSnapshot(this._id, this._data);
+
+  final String _id;
+  final Map<String, dynamic> _data;
+
+  @override
+  String get id => _id;
+
+  @override
+  Map<String, dynamic> data() => Map<String, dynamic>.from(_data);
+}
+
+class _FakeQuerySnapshot extends Fake
+    implements QuerySnapshot<Map<String, dynamic>> {
+  _FakeQuerySnapshot(this._docs);
+
+  final List<QueryDocumentSnapshot<Map<String, dynamic>>> _docs;
+
+  @override
+  List<QueryDocumentSnapshot<Map<String, dynamic>>> get docs => _docs;
+}
+
+// ignore: subtype_of_sealed_class
+class _FakeDocumentReference extends Fake
+    implements DocumentReference<Map<String, dynamic>> {
+  _FakeDocumentReference(this._store, this._path, this._id);
+
+  final _InMemoryFirestore _store;
+  final String _path;
+  final String _id;
+
+  @override
+  String get id => _id;
+
+  @override
+  String get path => _path;
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String collectionPath) {
+    return _FakeCollectionReference(_store, '$_path/$collectionPath');
+  }
+
+  @override
+  Future<void> set(Map<String, dynamic> data, [SetOptions? options]) async {
+    _store.writeDocument(_path, _id, data);
+  }
+}
+
+// ignore: subtype_of_sealed_class
+class _FakeCollectionReference extends Fake
+    implements CollectionReference<Map<String, dynamic>> {
+  _FakeCollectionReference(this._store, this._path);
+
+  final _InMemoryFirestore _store;
+  final String _path;
+
+  @override
+  String get path => _path;
+
+  @override
+  DocumentReference<Map<String, dynamic>> doc([String? path]) {
+    final docId = path ?? _store.nextDocId();
+    return _FakeDocumentReference(_store, '$_path/$docId', docId);
+  }
+
+  @override
+  Stream<QuerySnapshot<Map<String, dynamic>>> snapshots({
+    bool includeMetadataChanges = false,
+    ListenSource source = ListenSource.defaultSource,
+  }) {
+    return _store.watchCollection(_path);
+  }
+}
+
+class _InMemoryFirestore extends Fake implements FirebaseFirestore {
+  int _counter = 0;
+  final Map<String, Map<String, Map<String, dynamic>>> _collections = {};
+  final Map<String, StreamController<QuerySnapshot<Map<String, dynamic>>>>
+  _controllers = {};
+
+  String nextDocId() => 'doc-${++_counter}';
+
+  void writeDocument(
+    String fullDocPath,
+    String docId,
+    Map<String, dynamic> data,
+  ) {
+    final lastSlash = fullDocPath.lastIndexOf('/');
+    final collectionPath = fullDocPath.substring(0, lastSlash);
+    final docs = _collections.putIfAbsent(collectionPath, () => {});
+    docs[docId] = {
+      ...data,
+      if (data['createdAt'] is FieldValue) 'createdAt': DateTime.now(),
+    };
+    _emitCollection(collectionPath);
+  }
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> watchCollection(
+    String collectionPath,
+  ) {
+    final controller = _controllers.putIfAbsent(
+      collectionPath,
+      () => StreamController<QuerySnapshot<Map<String, dynamic>>>.broadcast(),
+    );
+    return Stream<QuerySnapshot<Map<String, dynamic>>>.multi((multi) {
+      multi.add(_buildSnapshot(collectionPath));
+      final sub = controller.stream.listen(
+        multi.add,
+        onError: multi.addError,
+        onDone: multi.close,
+      );
+      multi.onCancel = sub.cancel;
+    });
+  }
+
+  void _emitCollection(String collectionPath) {
+    final controller = _controllers[collectionPath];
+    if (controller != null && !controller.isClosed) {
+      controller.add(_buildSnapshot(collectionPath));
+    }
+  }
+
+  QuerySnapshot<Map<String, dynamic>> _buildSnapshot(String collectionPath) {
+    final docsMap = _collections[collectionPath] ?? const {};
+    final snapshots = docsMap.entries
+        .map((e) => _FakeQueryDocumentSnapshot(e.key, e.value))
+        .toList();
+    return _FakeQuerySnapshot(snapshots);
+  }
+
+  @override
+  CollectionReference<Map<String, dynamic>> collection(String collectionPath) {
+    return _FakeCollectionReference(this, collectionPath);
+  }
+
+  Future<void> dispose() async {
+    for (final controller in _controllers.values) {
+      await controller.close();
+    }
   }
 }
 
@@ -143,6 +321,7 @@ void main() {
 
   test('UserModel.fromMap parses Firestore map fields safely', () {
     final model = UserModel.fromMap('u1', {
+      'ownerId': 'auth-123',
       'name': 'Sam Curren',
       'age': '43',
       'phone': '91 9876543210',
@@ -150,10 +329,107 @@ void main() {
     });
 
     expect(model.id, 'u1');
+    expect(model.ownerId, 'auth-123');
     expect(model.name, 'Sam Curren');
     expect(model.age, 43);
     expect(model.phone, '91 9876543210');
     expect(model.imageUrl, '/data/user_images/avatar.png');
+    expect(model.toFirestoreMap()['ownerId'], 'auth-123');
+  });
+
+  test('HomeDataSourceImpl isolates saved data per authenticated user', () async {
+    final store = _InMemoryFirestore();
+    addTearDown(store.dispose);
+
+    final authUserA = _FakeAuthUser('uid-a');
+    final authUserB = _FakeAuthUser('uid-b');
+    final authA = _FakeFirebaseAuth(currentUser: authUserA);
+    final authB = _FakeFirebaseAuth(currentUser: authUserB);
+    addTearDown(authA.dispose);
+    addTearDown(authB.dispose);
+
+    final dataSourceA = HomeDataSourceImpl(
+      firestore: store,
+      firebaseAuth: authA,
+    );
+    final dataSourceB = HomeDataSourceImpl(
+      firestore: store,
+      firebaseAuth: authB,
+    );
+
+    final createdByA = await dataSourceA.addUser(
+      name: 'User A Contact',
+      age: 30,
+      phone: '9000000001',
+    );
+    await dataSourceB.addUser(
+      name: 'User B Contact',
+      age: 40,
+      phone: '9000000002',
+    );
+
+    expect(createdByA.ownerId, 'uid-a');
+
+    final listForA = await dataSourceA.watchUsers().first;
+    final listForB = await dataSourceB.watchUsers().first;
+
+    expect(listForA.map((u) => u.name), ['User A Contact']);
+    expect(listForB.map((u) => u.name), ['User B Contact']);
+
+    // Even if a mismatched ownerId document exists under uid-a's path, it is filtered out.
+    store.writeDocument('users/uid-a/saved_users/spoofed', 'spoofed', {
+      'ownerId': 'uid-b',
+      'name': 'Leaked Contact',
+      'age': 25,
+      'phone': '9000000099',
+    });
+
+    final filteredForA = await dataSourceA.watchUsers().first;
+    expect(filteredForA.map((u) => u.name), ['User A Contact']);
+  });
+
+  test('HomeDataSourceImpl rejects unauthenticated reads/writes and clears on sign-out', () async {
+    final store = _InMemoryFirestore();
+    addTearDown(store.dispose);
+
+    final unauth = _FakeFirebaseAuth();
+    addTearDown(unauth.dispose);
+
+    final unauthDataSource = HomeDataSourceImpl(
+      firestore: store,
+      firebaseAuth: unauth,
+    );
+
+    await expectLater(
+      unauthDataSource.addUser(name: 'No Auth', age: 20, phone: '9000000000'),
+      throwsA(isA<UserException>()),
+    );
+    await expectLater(
+      unauthDataSource.watchUsers().first,
+      throwsA(isA<UserException>()),
+    );
+
+    final auth = _FakeFirebaseAuth(currentUser: _FakeAuthUser('uid-1'));
+    addTearDown(auth.dispose);
+    final dataSource = HomeDataSourceImpl(
+      firestore: store,
+      firebaseAuth: auth,
+    );
+
+    await dataSource.addUser(name: 'Private Contact', age: 28, phone: '9111111111');
+
+    final emissions = <List<String>>[];
+    final sub = dataSource.watchUsers().listen(
+      (users) => emissions.add(users.map((u) => u.name).toList()),
+    );
+    addTearDown(sub.cancel);
+
+    await Future<void>.delayed(Duration.zero);
+    expect(emissions.last, ['Private Contact']);
+
+    auth.setCurrentUser(null);
+    await Future<void>.delayed(Duration.zero);
+    expect(emissions.last, isEmpty);
   });
 
   test('HomeNotifier handles stream updates and addUser error', () async {
