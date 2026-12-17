@@ -43,6 +43,7 @@ dependencies:
   cloud_firestore: ^7.3.0
   image_picker: ^1.2.4
   path_provider: ^2.1.6
+  rename_app: ^1.6.7
 
 dev_dependencies:
   flutter_test:
