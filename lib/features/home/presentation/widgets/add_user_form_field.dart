@@ -8,18 +8,26 @@ class AddUserFormField extends StatelessWidget {
     super.key,
     required this.label,
     required this.hintText,
+    this.controller,
+    this.errorText,
+    this.enabled = true,
     this.keyboardType,
     this.textInputAction,
     this.textCapitalization = TextCapitalization.none,
     this.inputFormatters,
+    this.onChanged,
   });
 
   final String label;
   final String hintText;
+  final TextEditingController? controller;
+  final String? errorText;
+  final bool enabled;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final TextCapitalization textCapitalization;
   final List<TextInputFormatter>? inputFormatters;
+  final ValueChanged<String>? onChanged;
 
   OutlineInputBorder _buildBorder(Color color) {
     return OutlineInputBorder(
@@ -39,15 +47,20 @@ class AddUserFormField extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         TextField(
+          controller: controller,
+          enabled: enabled,
           keyboardType: keyboardType,
           textInputAction: textInputAction,
           textCapitalization: textCapitalization,
           inputFormatters: inputFormatters,
+          onChanged: onChanged,
           style: AppTheme.addUserInputStyle,
           decoration: InputDecoration(
             isDense: true,
             hintText: hintText,
             hintStyle: AppTheme.addUserHintStyle,
+            errorText: errorText,
+            errorStyle: AppTheme.addUserErrorStyle,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 14,
               vertical: 10.5,
@@ -55,6 +68,8 @@ class AddUserFormField extends StatelessWidget {
             border: _buildBorder(AppTheme.addUserFieldBorder),
             enabledBorder: _buildBorder(AppTheme.addUserFieldBorder),
             focusedBorder: _buildBorder(AppTheme.addUserSaveButtonBg),
+            errorBorder: _buildBorder(AppTheme.addUserErrorColor),
+            focusedErrorBorder: _buildBorder(AppTheme.addUserErrorColor),
           ),
         ),
       ],

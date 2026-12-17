@@ -9,28 +9,42 @@ class AddUserActionButton extends StatelessWidget {
     required this.backgroundColor,
     required this.textStyle,
     required this.onTap,
+    this.isLoading = false,
+    this.enabled = true,
   });
 
   final String label;
   final Color backgroundColor;
   final TextStyle textStyle;
   final VoidCallback onTap;
+  final bool isLoading;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(AppTheme.addUserButtonRadius);
+    final isInteractive = enabled && !isLoading;
 
     return Material(
       color: backgroundColor,
       borderRadius: radius,
       child: InkWell(
-        onTap: onTap,
+        onTap: isInteractive ? onTap : null,
         borderRadius: radius,
         child: SizedBox(
           width: AppTheme.addUserButtonWidth,
           height: AppTheme.addUserButtonHeight,
           child: Center(
-            child: Text(label, style: textStyle),
+            child: isLoading
+                ? SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: textStyle.color ?? Colors.white,
+                    ),
+                  )
+                : Text(label, style: textStyle),
           ),
         ),
       ),

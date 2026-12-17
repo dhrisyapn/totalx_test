@@ -1,111 +1,241 @@
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:totalx_test/core/services/snackbar_service.dart';
 import 'package:totalx_test/core/theme/app_theme.dart';
+import 'package:totalx_test/core/widgets/floating_bottom_sheet.dart';
+import 'package:totalx_test/features/home/presentation/provider/home_provider.dart';
 import 'package:totalx_test/features/home/presentation/widgets/add_user_action_button.dart';
 import 'package:totalx_test/features/home/presentation/widgets/add_user_avatar_picker.dart';
 import 'package:totalx_test/features/home/presentation/widgets/add_user_form_field.dart';
 
-/// Modal bottom sheet styled as a floating dialog card anchored near the bottom.
-class AddUserBottomSheet extends StatelessWidget {
-  const AddUserBottomSheet({super.key});
+/// Modal bottom sheet for picking an avatar and saving a new user to Firestore.
+class AddUserBottomSheet extends StatefulWidget {
+  const AddUserBottomSheet({
+    super.key,
+    required this.homeNotifier,
+    this.onPickImage,
+  });
+
+  final HomeNotifier homeNotifier;
+  final Future<String?> Function()? onPickImage;
 
   /// Shows the add-user bottom sheet UI.
-  static Future<void> show(BuildContext context) {
-    return showModalBottomSheet<void>(
+  static Future<void> show(
+    BuildContext context, {
+    required HomeNotifier homeNotifier,
+    Future<String?> Function()? onPickImage,
+  }) {
+    return showFloatingBottomSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      builder: (sheetContext) {
-        final bottomInset = MediaQuery.viewInsetsOf(sheetContext).bottom;
-        return Padding(
-          padding: EdgeInsets.only(bottom: bottomInset),
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                heightFactor: 1,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: AppTheme.addUserMaxWidth,
-                  ),
-                  child: const AddUserBottomSheet(),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
+      builder: (_) => AddUserBottomSheet(
+        homeNotifier: homeNotifier,
+        onPickImage: onPickImage,
+      ),
     );
   }
 
   @override
+  State<AddUserBottomSheet> createState() => _AddUserBottomSheetState();
+}
+
+class _AddUserBottomSheetState extends State<AddUserBottomSheet> {
+  final _nameController = TextEditingController();
+  final _ageController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _imagePicker = ImagePicker();
+
+  String? _selectedImagePath;
+  String? _nameError;
+  String? _ageError;
+  String? _phoneError;
+  String? _pickerError;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.homeNotifier.clearAddUserError();
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _ageController.dispose();
+    _phoneController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickImageFromGallery() async {
+    if (widget.homeNotifier.state.isAddingUser) return;
+
+    try {
+      final path = widget.onPickImage != null
+          ? await widget.onPickImage!()
+          : (await _imagePicker.pickImage(source: ImageSource.gallery))?.path;
+
+      if (!mounted) return;
+      if (path != null && path.isNotEmpty) {
+        setState(() {
+          _selectedImagePath = path;
+          _pickerError = null;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _pickerError = 'Could not open gallery: $e';
+      });
+    }
+  }
+
+  bool _validateInputs() {
+    final name = _nameController.text.trim();
+    final age = int.tryParse(_ageController.text.trim());
+    final phone = _phoneController.text.trim();
+
+    final nameError = name.isEmpty ? 'Please enter a name' : null;
+    final ageError = (age == null || age <= 0)
+        ? 'Please enter a valid age'
+        : null;
+    final phoneError = phone.isEmpty ? 'Please enter a contact number' : null;
+
+    setState(() {
+      _nameError = nameError;
+      _ageError = ageError;
+      _phoneError = phoneError;
+    });
+
+    return nameError == null && ageError == null && phoneError == null;
+  }
+
+  Future<void> _handleSave() async {
+    if (!_validateInputs()) return;
+
+    final name = _nameController.text.trim();
+    final age = int.parse(_ageController.text.trim());
+    final phone = _phoneController.text.trim();
+
+    final success = await widget.homeNotifier.addUser(
+      name: name,
+      age: age,
+      phone: phone,
+      imagePath: _selectedImagePath,
+    );
+
+    if (!mounted) return;
+    if (success) {
+      Navigator.of(context).pop();
+      SnackbarService.showSuccess('User added successfully.');
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppTheme.homeCardBackground,
-      borderRadius: BorderRadius.circular(AppTheme.addUserSheetRadius),
-      clipBehavior: Clip.antiAlias,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(12, 22, 12, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Add A New User',
-              style: AppTheme.addUserTitleStyle,
-            ),
-            const SizedBox(height: 14),
-            Center(
-              child: AddUserAvatarPicker(onTap: () {}),
-            ),
-            const SizedBox(height: 16),
-            const AddUserFormField(
-              label: 'Name',
-              hintText: 'Sam Curren',
-              keyboardType: TextInputType.name,
-              textCapitalization: TextCapitalization.words,
-              textInputAction: TextInputAction.next,
-            ),
-            const SizedBox(height: 12),
-            AddUserFormField(
-              label: 'Age',
-              hintText: '43',
-              keyboardType: TextInputType.number,
-              textInputAction: TextInputAction.next,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            ),
-            const SizedBox(height: 12),
-            const AddUserFormField(
-              label: 'Contact Number',
-              hintText: '91 9876543210',
-              keyboardType: TextInputType.phone,
-              textInputAction: TextInputAction.done,
-            ),
-            const SizedBox(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
+    return ListenableBuilder(
+      listenable: widget.homeNotifier,
+      builder: (context, _) {
+        final state = widget.homeNotifier.state;
+        final isSaving = state.isAddingUser;
+        final submitError = state.addUserErrorMessage ?? _pickerError;
+
+        return Material(
+          color: AppTheme.homeCardBackground,
+          borderRadius: BorderRadius.circular(AppTheme.addUserSheetRadius),
+          clipBehavior: Clip.antiAlias,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(12, 22, 12, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AddUserActionButton(
-                  label: 'Cancel',
-                  backgroundColor: AppTheme.addUserCancelButtonBg,
-                  textStyle: AppTheme.addUserCancelButtonStyle,
-                  onTap: () => Navigator.of(context).pop(),
+                Text('Add A New User', style: AppTheme.addUserTitleStyle),
+                const SizedBox(height: 14),
+                Center(
+                  child: AddUserAvatarPicker(
+                    imagePath: _selectedImagePath,
+                    onTap: _pickImageFromGallery,
+                  ),
                 ),
-                const SizedBox(width: 8),
-                AddUserActionButton(
-                  label: 'Save',
-                  backgroundColor: AppTheme.addUserSaveButtonBg,
-                  textStyle: AppTheme.addUserSaveButtonStyle,
-                  onTap: () => Navigator.of(context).pop(),
+                const SizedBox(height: 16),
+                AddUserFormField(
+                  label: 'Name',
+                  hintText: 'Enter name',
+                  controller: _nameController,
+                  errorText: _nameError,
+                  enabled: !isSaving,
+                  keyboardType: TextInputType.name,
+                  textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.next,
+                  onChanged: (_) {
+                    if (_nameError != null) {
+                      setState(() => _nameError = null);
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
+                AddUserFormField(
+                  label: 'Age',
+                  hintText: 'Enter age',
+                  controller: _ageController,
+                  errorText: _ageError,
+                  enabled: !isSaving,
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.next,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  onChanged: (_) {
+                    if (_ageError != null) {
+                      setState(() => _ageError = null);
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
+                AddUserFormField(
+                  label: 'Contact Number',
+                  hintText: 'Enter contact number',
+                  controller: _phoneController,
+                  errorText: _phoneError,
+                  enabled: !isSaving,
+                  keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.done,
+                  onChanged: (_) {
+                    if (_phoneError != null) {
+                      setState(() => _phoneError = null);
+                    }
+                  },
+                ),
+                if (submitError != null) ...[
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Text(submitError, style: AppTheme.addUserErrorStyle),
+                  ),
+                ],
+                const SizedBox(height: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    AddUserActionButton(
+                      label: 'Cancel',
+                      backgroundColor: AppTheme.addUserCancelButtonBg,
+                      textStyle: AppTheme.addUserCancelButtonStyle,
+                      enabled: !isSaving,
+                      onTap: () => Navigator.of(context).pop(),
+                    ),
+                    const SizedBox(width: 8),
+                    AddUserActionButton(
+                      label: 'Save',
+                      backgroundColor: AppTheme.addUserSaveButtonBg,
+                      textStyle: AppTheme.addUserSaveButtonStyle,
+                      isLoading: isSaving,
+                      onTap: _handleSave,
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }

@@ -30,13 +30,14 @@ class AppTheme {
   // Add user sheet tokens
   static const Color addUserLabelColor = Color(0x99333333);
   static const Color addUserFieldBorder = Color(0x3D000000);
-  static const Color addUserHintColor = Color(0xCC333333);
+  static const Color addUserHintColor = Color(0x66333333);
   static const Color addUserSaveButtonBg = Color(0xFF1782FF);
   static const Color addUserCancelButtonBg = Color(0x80CCCCCC);
   static const Color addUserCancelButtonText = Color(0x80000000);
   static const Color addUserAvatarTop = Color(0xFF00B8FF);
   static const Color addUserAvatarBottom = Color(0xFF256EFF);
   static const Color addUserAvatarOverlay = Color(0xBF01285F);
+  static const Color addUserErrorColor = Color(0xFFD32F2F);
 
   static const double screenHorizontalPadding = 16;
   static const double buttonHeight = 48;
@@ -135,6 +136,12 @@ class AppTheme {
     color: homeCardTextColor,
   );
 
+  static TextStyle get addUserErrorStyle => GoogleFonts.montserrat(
+    fontSize: 11,
+    fontWeight: FontWeight.w500,
+    color: addUserErrorColor,
+  );
+
   static TextStyle get addUserTitleStyle => GoogleFonts.montserrat(
     fontSize: 13,
     fontWeight: FontWeight.w600,
@@ -157,10 +164,10 @@ class AppTheme {
   );
 
   static TextStyle get addUserHintStyle => GoogleFonts.montserrat(
-    fontSize: 14,
-    fontWeight: FontWeight.w500,
+    fontSize: 13,
+    fontWeight: FontWeight.w400,
     color: addUserHintColor,
-    height: 23 / 14,
+    height: 23 / 13,
   );
 
   static TextStyle get addUserCancelButtonStyle => GoogleFonts.montserrat(

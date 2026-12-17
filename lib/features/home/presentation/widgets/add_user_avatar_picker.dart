@@ -1,14 +1,43 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:totalx_test/core/theme/app_theme.dart';
 
-/// Circular user avatar placeholder with a bottom camera overlay action.
+/// Circular user avatar picker showing a silhouette or selected image with a camera overlay.
 class AddUserAvatarPicker extends StatelessWidget {
   const AddUserAvatarPicker({
     super.key,
     required this.onTap,
+    this.imagePath,
   });
 
   final VoidCallback onTap;
+  final String? imagePath;
+
+  Widget _buildImageContent() {
+    final path = imagePath;
+    if (path != null && path.isNotEmpty) {
+      if (kIsWeb) {
+        return Image.network(
+          path,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) =>
+              const CustomPaint(painter: _AvatarSilhouettePainter()),
+        );
+      }
+      final file = File(path);
+      if (file.existsSync()) {
+        return Image.file(
+          file,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) =>
+              const CustomPaint(painter: _AvatarSilhouettePainter()),
+        );
+      }
+    }
+    return const CustomPaint(painter: _AvatarSilhouettePainter());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,11 +65,7 @@ class AddUserAvatarPicker extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              const Positioned.fill(
-                child: CustomPaint(
-                  painter: _AvatarSilhouettePainter(),
-                ),
-              ),
+              Positioned.fill(child: _buildImageContent()),
               Positioned(
                 left: 0,
                 right: 0,
