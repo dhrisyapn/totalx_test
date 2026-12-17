@@ -88,12 +88,19 @@ class _GetStartedHeroImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final availableWidth = MediaQuery.sizeOf(context).width -
+        (AppTheme.screenHorizontalPadding * 2) -
+        30;
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 15),
         child: Image.asset(
           AppAssets.getStartedHero,
           fit: BoxFit.contain,
+          // Decode close to the size the image is drawn at instead of at the
+          // full source resolution.
+          cacheWidth: availableWidth.round().clamp(1, 2048),
         ),
       ),
     );

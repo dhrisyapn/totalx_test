@@ -1,8 +1,6 @@
-import 'dart:io';
-
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:totalx_test/core/theme/app_theme.dart';
+import 'package:totalx_test/features/home/presentation/widgets/user_avatar.dart';
 
 /// Card displaying a user's circular avatar, name, and age.
 class UserListCard extends StatelessWidget {
@@ -21,54 +19,23 @@ class UserListCard extends StatelessWidget {
     return const CircleAvatar(
       radius: AppTheme.homeAvatarSize / 2,
       backgroundColor: AppTheme.homeAvatarBackground,
-      child: Icon(
-        Icons.person,
-        size: 32,
-        color: AppTheme.homeAvatarIconColor,
-      ),
+      child: Icon(Icons.person, size: 32, color: AppTheme.homeAvatarIconColor),
     );
   }
 
-  Widget _buildAvatar() {
-    final path = imageUrl?.trim();
-    if (path == null || path.isEmpty) {
-      return _buildFallbackAvatar();
-    }
-
-    final isNetwork = path.startsWith('http://') || path.startsWith('https://');
-    if (isNetwork || kIsWeb) {
-      return ClipOval(
-        child: Image.network(
-          path,
-          width: AppTheme.homeAvatarSize,
-          height: AppTheme.homeAvatarSize,
-          fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => _buildFallbackAvatar(),
-        ),
-      );
-    }
-
-    final file = File(path);
-    if (!file.existsSync()) {
-      return _buildFallbackAvatar();
-    }
-
-    return ClipOval(
-      child: Image.file(
-        file,
-        width: AppTheme.homeAvatarSize,
-        height: AppTheme.homeAvatarSize,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => _buildFallbackAvatar(),
-      ),
+  Widget _buildAvatar(BuildContext context) {
+    return UserAvatar(
+      size: AppTheme.homeAvatarSize,
+      imagePath: imageUrl,
+      fallback: _buildFallbackAvatar(),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: AppTheme.homeCardHeight,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
+      constraints: const BoxConstraints(minHeight: AppTheme.homeCardHeight),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
         color: AppTheme.homeCardBackground,
         borderRadius: BorderRadius.circular(AppTheme.homeCardRadius),
@@ -82,12 +49,13 @@ class UserListCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _buildAvatar(),
+          _buildAvatar(context),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   name,
@@ -96,10 +64,7 @@ class UserListCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  'Age: $age',
-                  style: AppTheme.homeUserAgeStyle,
-                ),
+                Text('Age: $age', style: AppTheme.homeUserAgeStyle),
               ],
             ),
           ),

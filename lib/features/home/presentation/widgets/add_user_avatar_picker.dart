@@ -1,8 +1,6 @@
-import 'dart:io';
-
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:totalx_test/core/theme/app_theme.dart';
+import 'package:totalx_test/features/home/presentation/widgets/user_avatar.dart';
 
 /// Circular user avatar picker showing a silhouette or selected image with a camera overlay.
 class AddUserAvatarPicker extends StatelessWidget {
@@ -15,28 +13,12 @@ class AddUserAvatarPicker extends StatelessWidget {
   final VoidCallback onTap;
   final String? imagePath;
 
-  Widget _buildImageContent() {
-    final path = imagePath;
-    if (path != null && path.isNotEmpty) {
-      if (kIsWeb) {
-        return Image.network(
-          path,
-          fit: BoxFit.cover,
-          errorBuilder: (_, _, _) =>
-              const CustomPaint(painter: _AvatarSilhouettePainter()),
-        );
-      }
-      final file = File(path);
-      if (file.existsSync()) {
-        return Image.file(
-          file,
-          fit: BoxFit.cover,
-          errorBuilder: (_, _, _) =>
-              const CustomPaint(painter: _AvatarSilhouettePainter()),
-        );
-      }
-    }
-    return const CustomPaint(painter: _AvatarSilhouettePainter());
+  Widget _buildImageContent(BuildContext context) {
+    return UserAvatar(
+      size: AppTheme.addUserAvatarSize,
+      imagePath: imagePath,
+      fallback: const CustomPaint(painter: _AvatarSilhouettePainter()),
+    );
   }
 
   @override
@@ -65,7 +47,7 @@ class AddUserAvatarPicker extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              Positioned.fill(child: _buildImageContent()),
+              Positioned.fill(child: _buildImageContent(context)),
               Positioned(
                 left: 0,
                 right: 0,
