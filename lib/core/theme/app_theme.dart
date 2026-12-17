@@ -1,8 +1,12 @@
-import 'package:google_fonts/google_fonts.dart';
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 
 class AppTheme {
   AppTheme._();
+
+  /// Bundled font families. The font files live in `assets/fonts` and are
+  /// declared in `pubspec.yaml`, so no font is ever downloaded at runtime.
+  static const String montserratFamily = 'Montserrat';
+  static const String interFamily = 'Inter';
 
   static const Color seedColor = Colors.deepPurple;
   static const Color scaffoldBackground = Color(0xFFFAFAFA);
@@ -73,152 +77,178 @@ class AppTheme {
   static const double filterRadioSelectedBorderWidth = 5;
   static const double filterRadioUnselectedBorderWidth = 1;
 
-  static TextStyle get headerTitleStyle => GoogleFonts.montserrat(
+  static const TextStyle headerTitleStyle = TextStyle(
+    fontFamily: montserratFamily,
     fontSize: 18,
     fontWeight: FontWeight.w600,
     color: textPrimary,
   );
 
-  static TextStyle get welcomeLabelStyle => GoogleFonts.montserrat(
+  static const TextStyle welcomeLabelStyle = TextStyle(
+    fontFamily: montserratFamily,
     fontSize: 26,
     fontWeight: FontWeight.w600,
     color: primaryBlue,
   );
 
-  static TextStyle get brandTitleStyle => GoogleFonts.montserrat(
+  static const TextStyle brandTitleStyle = TextStyle(
+    fontFamily: montserratFamily,
     fontSize: 29,
     fontWeight: FontWeight.w600,
     color: primaryBlue,
   );
 
-  static TextStyle get googleButtonTextStyle => GoogleFonts.montserrat(
+  static const TextStyle googleButtonTextStyle = TextStyle(
+    fontFamily: montserratFamily,
     fontSize: 14,
     fontWeight: FontWeight.w500,
     color: textBlack,
   );
 
-  static TextStyle get termsTextStyle => GoogleFonts.montserrat(
+  static const TextStyle termsTextStyle = TextStyle(
+    fontFamily: montserratFamily,
     fontSize: 11,
     fontWeight: FontWeight.w600,
     color: textBlack,
   );
 
-  static TextStyle get termsLinkStyle => GoogleFonts.montserrat(
+  static const TextStyle termsLinkStyle = TextStyle(
+    fontFamily: montserratFamily,
     fontSize: 11,
     fontWeight: FontWeight.w600,
     color: linkBlue,
   );
 
-  static TextStyle get homeLocationTextStyle => GoogleFonts.montserrat(
+  static const TextStyle homeLocationTextStyle = TextStyle(
+    fontFamily: montserratFamily,
     fontSize: 14,
     fontWeight: FontWeight.w500,
     color: Colors.white,
   );
 
-  static TextStyle get homeSearchHintStyle => GoogleFonts.montserrat(
+  static const TextStyle homeSearchHintStyle = TextStyle(
+    fontFamily: montserratFamily,
     fontSize: 13,
     fontWeight: FontWeight.w400,
     color: homeSearchHintColor,
   );
 
-  static TextStyle get homeSearchInputStyle => GoogleFonts.montserrat(
+  static const TextStyle homeSearchInputStyle = TextStyle(
+    fontFamily: montserratFamily,
     fontSize: 13,
     fontWeight: FontWeight.w400,
     color: homeCardTextColor,
   );
 
-  static TextStyle get homeSectionTitleStyle => GoogleFonts.montserrat(
+  static const TextStyle homeSectionTitleStyle = TextStyle(
+    fontFamily: montserratFamily,
     fontSize: 14,
     fontWeight: FontWeight.w600,
     color: homeSectionTitleColor,
   );
 
-  static TextStyle get homeUserNameStyle => GoogleFonts.montserrat(
+  static const TextStyle homeUserNameStyle = TextStyle(
+    fontFamily: montserratFamily,
     fontSize: 13,
     fontWeight: FontWeight.w600,
     color: homeCardTextColor,
   );
 
-  static TextStyle get homeUserAgeStyle => GoogleFonts.montserrat(
+  static const TextStyle homeUserAgeStyle = TextStyle(
+    fontFamily: montserratFamily,
     fontSize: 12,
     fontWeight: FontWeight.w500,
     color: homeCardTextColor,
   );
 
-  static TextStyle get homeEmptyStateStyle => GoogleFonts.montserrat(
+  static const TextStyle homeEmptyStateStyle = TextStyle(
+    fontFamily: montserratFamily,
     fontSize: 13,
     fontWeight: FontWeight.w500,
     color: homeSectionTitleColor,
   );
 
-  static TextStyle get addUserErrorStyle => GoogleFonts.montserrat(
+  static const TextStyle addUserErrorStyle = TextStyle(
+    fontFamily: montserratFamily,
     fontSize: 11,
     fontWeight: FontWeight.w500,
     color: addUserErrorColor,
   );
 
-  static TextStyle get addUserTitleStyle => GoogleFonts.montserrat(
+  static const TextStyle addUserTitleStyle = TextStyle(
+    fontFamily: montserratFamily,
     fontSize: 13,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w500,
     color: textBlack,
     height: 23 / 13,
   );
 
-  static TextStyle get addUserLabelStyle => GoogleFonts.montserrat(
+  static const TextStyle addUserLabelStyle = TextStyle(
+    fontFamily: montserratFamily,
     fontSize: 12,
     fontWeight: FontWeight.w400,
     color: addUserLabelColor,
     height: 23 / 12,
   );
 
-  static TextStyle get addUserInputStyle => GoogleFonts.montserrat(
+  static const TextStyle addUserInputStyle = TextStyle(
+    fontFamily: montserratFamily,
     fontSize: 14,
     fontWeight: FontWeight.w500,
     color: textPrimary,
     height: 23 / 14,
   );
 
-  static TextStyle get addUserHintStyle => GoogleFonts.montserrat(
+  static const TextStyle addUserHintStyle = TextStyle(
+    fontFamily: montserratFamily,
     fontSize: 13,
     fontWeight: FontWeight.w400,
     color: addUserHintColor,
     height: 23 / 13,
   );
 
-  static TextStyle get addUserCancelButtonStyle => GoogleFonts.montserrat(
+  static const TextStyle addUserCancelButtonStyle = TextStyle(
+    fontFamily: montserratFamily,
     fontSize: 12,
     fontWeight: FontWeight.w500,
     color: addUserCancelButtonText,
     height: 23 / 12,
   );
 
-  static TextStyle get addUserSaveButtonStyle => GoogleFonts.montserrat(
+  static const TextStyle addUserSaveButtonStyle = TextStyle(
+    fontFamily: montserratFamily,
     fontSize: 12,
     fontWeight: FontWeight.w500,
     color: Colors.white,
     height: 23 / 12,
   );
 
-  static TextStyle get filterTitleStyle => GoogleFonts.montserrat(
+  static const TextStyle filterTitleStyle = TextStyle(
+    fontFamily: montserratFamily,
     fontSize: 14,
     fontWeight: FontWeight.w600,
     color: textBlack,
   );
 
-  static TextStyle get filterOptionStyle => GoogleFonts.montserrat(
+  static const TextStyle filterOptionStyle = TextStyle(
+    fontFamily: montserratFamily,
     fontSize: 12,
     fontWeight: FontWeight.w500,
     color: textPrimary,
   );
 
-  static ThemeData get lightTheme {
+  static final ThemeData lightTheme = _buildLightTheme();
+
+  static ThemeData _buildLightTheme() {
     final baseTheme = ThemeData(
       useMaterial3: true,
       colorScheme: ColorScheme.fromSeed(seedColor: seedColor),
       scaffoldBackgroundColor: scaffoldBackground,
     );
 
-    final interTextTheme = GoogleFonts.interTextTheme(baseTheme.textTheme);
+    final interTextTheme = baseTheme.textTheme.apply(
+      fontFamily: interFamily,
+    );
 
     return baseTheme.copyWith(
       textTheme: interTextTheme.copyWith(
