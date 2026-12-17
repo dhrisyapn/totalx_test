@@ -3,6 +3,7 @@ import 'package:totalx_test/core/theme/app_theme.dart';
 import 'package:totalx_test/features/home/presentation/provider/home_provider.dart';
 import 'package:totalx_test/features/home/presentation/widgets/home_search_bar.dart';
 import 'package:totalx_test/features/home/presentation/widgets/home_user_list.dart';
+import 'package:totalx_test/features/home/presentation/widgets/user_filter_bottom_sheet.dart';
 
 /// Main body of the home screen containing search, filter, section title, and user list.
 class HomeBody extends StatelessWidget {
@@ -25,6 +26,10 @@ class HomeBody extends StatelessWidget {
           controller: searchController,
           onChanged: homeNotifier.updateSearchQuery,
           onClear: () => homeNotifier.updateSearchQuery(''),
+          onFilterTap: () => UserFilterBottomSheet.show(
+            context,
+            homeNotifier: homeNotifier,
+          ),
         ),
         const SizedBox(height: 15),
         Padding(

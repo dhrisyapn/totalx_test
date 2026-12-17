@@ -113,6 +113,34 @@ void main() {
     );
   });
 
+  test('HomeState.filteredUsers filters by AgeFilter and combines with search', () {
+    const users = [
+      UserEntity(id: '1', name: 'Alice Young', age: 28, phone: '9000000001'),
+      UserEntity(id: '2', name: 'Bob Sixty', age: 60, phone: '9000000002'),
+      UserEntity(id: '3', name: 'Carol Senior', age: 65, phone: '9000000003'),
+      UserEntity(id: '4', name: 'Alice Senior', age: 72, phone: '9000000004'),
+    ];
+
+    const state = HomeState(status: HomeStatus.loaded, users: users);
+    expect(state.filteredUsers.map((u) => u.id), ['1', '2', '3', '4']);
+
+    expect(
+      state.copyWith(ageFilter: AgeFilter.below60).filteredUsers.map((u) => u.id),
+      ['1'],
+    );
+    expect(
+      state.copyWith(ageFilter: AgeFilter.above60).filteredUsers.map((u) => u.id),
+      ['2', '3', '4'],
+    );
+    expect(
+      state
+          .copyWith(ageFilter: AgeFilter.above60, searchQuery: 'alice')
+          .filteredUsers
+          .map((u) => u.id),
+      ['4'],
+    );
+  });
+
   test('UserModel.fromMap parses Firestore map fields safely', () {
     final model = UserModel.fromMap('u1', {
       'name': 'Sam Curren',
@@ -286,5 +314,58 @@ void main() {
     expect(find.text('Sam Curren'), findsOneWidget);
     expect(find.text('Age: 43'), findsOneWidget);
     expect(find.text('91 9876543210'), findsNothing);
+  });
+
+  testWidgets('UserFilterBottomSheet filters users by below 60, above 60, and all', (
+    tester,
+  ) async {
+    final controller = StreamController<List<UserEntity>>.broadcast();
+    addTearDown(controller.close);
+
+    final notifier = _createNotifier(
+      _FakeHomeRepository(usersStream: controller.stream),
+    );
+    addTearDown(notifier.dispose);
+
+    await tester.pumpWidget(_wrapHomePage(notifier));
+    controller.add(const [
+      UserEntity(id: '1', name: 'Young User', age: 28, phone: '91 9000000001'),
+      UserEntity(id: '2', name: 'Senior User', age: 68, phone: '91 9000000002'),
+    ]);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Young User'), findsOneWidget);
+    expect(find.text('Senior User'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.filter_list));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sort'), findsOneWidget);
+    expect(find.text('All'), findsOneWidget);
+    expect(find.text('Age: Below 60'), findsOneWidget);
+    expect(find.text('Age: Above 60'), findsOneWidget);
+
+    await tester.tap(find.text('Age: Below 60'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sort'), findsNothing);
+    expect(find.text('Young User'), findsOneWidget);
+    expect(find.text('Senior User'), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.filter_list));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Age: Above 60'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Young User'), findsNothing);
+    expect(find.text('Senior User'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.filter_list));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Young User'), findsOneWidget);
+    expect(find.text('Senior User'), findsOneWidget);
   });
 }

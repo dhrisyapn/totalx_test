@@ -68,6 +68,13 @@ class HomeNotifier extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Updates the active age filter applied to the users list.
+  void updateAgeFilter(AgeFilter filter) {
+    if (_state.ageFilter == filter) return;
+    _state = _state.copyWith(ageFilter: filter);
+    notifyListeners();
+  }
+
   /// Clears any pending add-user error message.
   void clearAddUserError() {
     if (_state.addUserErrorMessage == null) return;

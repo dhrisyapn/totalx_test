@@ -30,7 +30,8 @@ class HomeUserList extends StatelessWidget {
 
     final filteredUsers = state.filteredUsers;
     if (filteredUsers.isEmpty) {
-      final hasActiveFilters = state.searchQuery.trim().isNotEmpty;
+      final hasActiveFilters =
+          state.searchQuery.trim().isNotEmpty || state.ageFilter != AgeFilter.all;
       return _UserListEmptyView(hasActiveFilters: hasActiveFilters);
     }
 

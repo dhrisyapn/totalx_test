@@ -41,6 +41,9 @@ class AppTheme {
   static const Color addUserAvatarOverlay = Color(0xBF01285F);
   static const Color addUserErrorColor = Color(0xFFD32F2F);
 
+  // Filter sheet tokens
+  static const Color filterRadioUnselectedBorder = Color(0xFFCCCCCC);
+
   static const double screenHorizontalPadding = 16;
   static const double buttonHeight = 48;
   static const double buttonRadius = 8;
@@ -65,6 +68,10 @@ class AppTheme {
   static const double addUserButtonWidth = 95;
   static const double addUserButtonHeight = 40;
   static const double addUserButtonRadius = 8;
+
+  static const double filterRadioSize = 20;
+  static const double filterRadioSelectedBorderWidth = 5;
+  static const double filterRadioUnselectedBorderWidth = 1;
 
   static TextStyle get headerTitleStyle => GoogleFonts.montserrat(
     fontSize: 18,
@@ -190,6 +197,18 @@ class AppTheme {
     fontWeight: FontWeight.w500,
     color: Colors.white,
     height: 23 / 12,
+  );
+
+  static TextStyle get filterTitleStyle => GoogleFonts.montserrat(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    color: textBlack,
+  );
+
+  static TextStyle get filterOptionStyle => GoogleFonts.montserrat(
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
+    color: textPrimary,
   );
 
   static ThemeData get lightTheme {

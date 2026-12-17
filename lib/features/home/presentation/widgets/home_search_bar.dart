@@ -8,11 +8,13 @@ class HomeSearchBar extends StatelessWidget {
     this.controller,
     this.onChanged,
     this.onClear,
+    this.onFilterTap,
   });
 
   final TextEditingController? controller;
   final ValueChanged<String>? onChanged;
   final VoidCallback? onClear;
+  final VoidCallback? onFilterTap;
 
   @override
   Widget build(BuildContext context) {
@@ -90,17 +92,21 @@ class HomeSearchBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Container(
-            width: AppTheme.homeFilterSize,
-            height: AppTheme.homeFilterSize,
-            decoration: BoxDecoration(
-              color: AppTheme.homeDarkSurface,
+          Material(
+            color: AppTheme.homeDarkSurface,
+            borderRadius: BorderRadius.circular(AppTheme.homeFilterRadius),
+            child: InkWell(
+              onTap: onFilterTap,
               borderRadius: BorderRadius.circular(AppTheme.homeFilterRadius),
-            ),
-            child: const Icon(
-              Icons.filter_list,
-              color: Colors.white,
-              size: 20,
+              child: const SizedBox(
+                width: AppTheme.homeFilterSize,
+                height: AppTheme.homeFilterSize,
+                child: Icon(
+                  Icons.filter_list,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ),
             ),
           ),
         ],
