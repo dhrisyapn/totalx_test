@@ -1,19 +1,17 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:totalx_test/features/home/domain/entities/user_entity.dart';
 
-/// Data-layer model mapping Firestore user documents to [UserEntity].
-class UserModel extends UserEntity {
+/// Data-layer model representing a contact document stored in Firestore.
+class UserModel {
   const UserModel({
-    required super.id,
-    required super.name,
-    required super.age,
-    required super.phone,
-    super.imageUrl,
-    super.createdAt,
+    required this.id,
+    required this.name,
+    required this.age,
+    required this.phone,
+    this.imageUrl,
+    this.createdAt,
     this.ownerId,
   });
-
-  final String? ownerId;
 
   factory UserModel.fromFirestore(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data() ?? const <String, dynamic>{};
@@ -48,6 +46,26 @@ class UserModel extends UserEntity {
           : rawImageUrl,
       createdAt: createdAt,
       ownerId: (rawOwnerId == null || rawOwnerId.isEmpty) ? null : rawOwnerId,
+    );
+  }
+
+  final String id;
+  final String name;
+  final int age;
+  final String phone;
+  final String? imageUrl;
+  final DateTime? createdAt;
+  final String? ownerId;
+
+  /// Converts this wire model into the domain [UserEntity] entity.
+  UserEntity toEntity() {
+    return UserEntity(
+      id: id,
+      name: name,
+      age: age,
+      phone: phone,
+      imageUrl: imageUrl,
+      createdAt: createdAt,
     );
   }
 

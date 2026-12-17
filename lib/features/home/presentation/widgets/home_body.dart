@@ -32,8 +32,8 @@ class HomeBody extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 15),
-        Padding(
-          padding: const EdgeInsets.symmetric(
+        const Padding(
+          padding: EdgeInsets.symmetric(
             horizontal: AppTheme.homeHorizontalPadding,
           ),
           child: Text(
@@ -49,6 +49,7 @@ class HomeBody extends StatelessWidget {
               return HomeUserList(
                 state: homeNotifier.state,
                 onRetry: homeNotifier.startWatching,
+                onLoadMore: homeNotifier.loadMore,
               );
             },
           ),
