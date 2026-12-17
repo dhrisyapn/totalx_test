@@ -1,13 +1,17 @@
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:totalx_test/core/assets/app_assets.dart';
-import 'package:totalx_test/core/routes/app_routes.dart';
 import 'package:totalx_test/core/theme/app_theme.dart';
 
+/// Outlined button that triggers Google sign-in and shows a loading spinner.
 class GoogleSignInButton extends StatelessWidget {
-  const GoogleSignInButton({super.key, this.onTap});
+  const GoogleSignInButton({
+    super.key,
+    this.onTap,
+    this.isLoading = false,
+  });
 
   final VoidCallback? onTap;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -17,7 +21,7 @@ class GoogleSignInButton extends StatelessWidget {
       color: Colors.transparent,
       borderRadius: borderRadius,
       child: InkWell(
-        onTap: onTap ?? () => context.go(AppRoutes.home),
+        onTap: isLoading ? null : onTap,
         borderRadius: borderRadius,
         child: Container(
           width: double.infinity,
@@ -28,17 +32,26 @@ class GoogleSignInButton extends StatelessWidget {
             borderRadius: borderRadius,
             border: Border.all(color: AppTheme.buttonBorder, width: 1),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Image.asset(AppAssets.googleIcon, width: 24, height: 24),
-              const SizedBox(width: 10),
-              Text(
-                'Continue With Google',
-                style: Theme.of(context).textTheme.labelLarge,
-              ),
-            ],
-          ),
+          child: isLoading
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.2,
+                    color: AppTheme.primaryBlue,
+                  ),
+                )
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Image.asset(AppAssets.googleIcon, width: 24, height: 24),
+                    const SizedBox(width: 10),
+                    Text(
+                      'Continue With Google',
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                  ],
+                ),
         ),
       ),
     );
