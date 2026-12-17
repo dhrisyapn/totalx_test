@@ -1,6 +1,4 @@
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:totalx_test/core/routes/app_routes.dart';
 import 'package:totalx_test/core/services/snackbar_service.dart';
 import 'package:totalx_test/features/auth/presentation/provider/auth_provider.dart';
 import 'package:totalx_test/features/auth/presentation/widgets/get_started_body.dart';
@@ -37,14 +35,14 @@ class _GetStartedPageState extends State<GetStartedPage> {
     final success = await _authNotifier.signInWithGoogle();
     if (!mounted) return;
 
-    if (success) {
-      context.go(AppRoutes.home);
-      return;
+    // Navigation after a sign-in is owned by the router's redirect, which is
+    // driven by the auth session notifier. Navigating here as well would race
+    // with that redirect.
+    if (!success) {
+      SnackbarService.showError(
+        _authNotifier.state.errorMessage ?? 'Google sign-in failed.',
+      );
     }
-
-    SnackbarService.showError(
-      _authNotifier.state.errorMessage ?? 'Google sign-in failed.',
-    );
   }
 
   @override

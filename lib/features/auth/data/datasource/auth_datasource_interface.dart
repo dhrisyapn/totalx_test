@@ -10,4 +10,7 @@ abstract interface class AuthDataSourceInterface {
 
   /// Emits [AuthUserModel] updates whenever Firebase auth state changes.
   Stream<AuthUserModel?> authStateChanges();
+
+  /// Terminates the active Firebase session.
+  Future<void> signOut();
 }

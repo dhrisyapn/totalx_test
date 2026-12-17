@@ -11,6 +11,9 @@ class AuthState {
     this.errorMessage,
   });
 
+  /// Sentinel used by [copyWith] to tell "not provided" from "set to null".
+  static const Object _unset = Object();
+
   final AuthStatus status;
   final AuthUser? user;
   final String? errorMessage;
@@ -19,14 +22,15 @@ class AuthState {
 
   AuthState copyWith({
     AuthStatus? status,
-    AuthUser? user,
-    String? errorMessage,
-    bool clearError = false,
+    Object? user = _unset,
+    Object? errorMessage = _unset,
   }) {
     return AuthState(
       status: status ?? this.status,
-      user: user ?? this.user,
-      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      user: identical(user, _unset) ? this.user : user as AuthUser?,
+      errorMessage: identical(errorMessage, _unset)
+          ? this.errorMessage
+          : errorMessage as String?,
     );
   }
 }

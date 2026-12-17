@@ -24,7 +24,7 @@ class AuthNotifier extends ChangeNotifier {
   Future<bool> signInWithGoogle() async {
     if (_state.isLoading) return false;
 
-    _state = _state.copyWith(status: AuthStatus.loading, clearError: true);
+    _state = _state.copyWith(status: AuthStatus.loading, errorMessage: null);
     notifyListeners();
 
     try {
@@ -36,10 +36,10 @@ class AuthNotifier extends ChangeNotifier {
       _state = AuthState(status: AuthStatus.error, errorMessage: e.message);
       notifyListeners();
       return false;
-    } catch (e) {
-      _state = AuthState(
+    } catch (_) {
+      _state = const AuthState(
         status: AuthStatus.error,
-        errorMessage: 'Google sign-in failed: $e',
+        errorMessage: 'Google sign-in failed. Please try again.',
       );
       notifyListeners();
       return false;

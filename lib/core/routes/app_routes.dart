@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:totalx_test/features/auth/presentation/pages/get_started.dart';
 import 'package:totalx_test/features/auth/presentation/provider/auth_session_provider.dart';
@@ -9,20 +10,22 @@ class AppRoutes {
   static const String getStarted = '/';
   static const String home = '/home';
 
-  static final GoRouter router = createRouter();
-
-  /// Builds the app router with auth-session-aware initial route and redirects.
+  /// Builds the app router with an auth-session-aware initial route and redirects.
+  ///
+  /// The session notifier is the single source of truth for authentication:
+  /// it is registered as the router's [GoRouter.refreshListenable], so a
+  /// sign-in or a sign-out moves the user between routes on its own. No
+  /// screen should navigate explicitly after changing the session.
   static GoRouter createRouter({
-    AuthSessionNotifier? sessionNotifier,
-    GetStartedPage Function()? getStartedBuilder,
+    required AuthSessionNotifier sessionNotifier,
+    WidgetBuilder? getStartedBuilder,
+    WidgetBuilder? homeBuilder,
   }) {
-    final session = sessionNotifier ?? AuthSessionNotifier.create();
-
     return GoRouter(
-      initialLocation: session.isAuthenticated ? home : getStarted,
-      refreshListenable: session,
+      initialLocation: sessionNotifier.isAuthenticated ? home : getStarted,
+      refreshListenable: sessionNotifier,
       redirect: (context, state) {
-        final isAuthenticated = session.isAuthenticated;
+        final isAuthenticated = sessionNotifier.isAuthenticated;
         final isOnGetStarted = state.matchedLocation == getStarted;
 
         if (isAuthenticated && isOnGetStarted) {
@@ -37,11 +40,13 @@ class AppRoutes {
         GoRoute(
           path: getStarted,
           builder: (context, state) =>
-              getStartedBuilder?.call() ?? const GetStartedPage(),
+              getStartedBuilder?.call(context) ?? const GetStartedPage(),
         ),
         GoRoute(
           path: home,
-          builder: (context, state) => const HomePage(),
+          builder: (context, state) =>
+              homeBuilder?.call(context) ??
+              HomePage(sessionNotifier: sessionNotifier),
         ),
       ],
     );

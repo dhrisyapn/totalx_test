@@ -4,9 +4,13 @@ import 'package:totalx_test/core/theme/app_theme.dart';
 
 /// Dark top header displaying the current location name.
 class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const HomeAppBar({super.key, this.location = 'Nilambur'});
+  const HomeAppBar({super.key, this.location = 'Nilambur', this.onSignOut});
+
+  /// Label shown in the overflow menu that ends the session.
+  static const String signOutValue = 'sign_out';
 
   final String location;
+  final VoidCallback? onSignOut;
 
   @override
   Size get preferredSize => const Size.fromHeight(AppTheme.homeHeaderHeight);
@@ -33,6 +37,36 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
           Text(location, style: AppTheme.homeLocationTextStyle),
         ],
       ),
+      actions: [
+        if (onSignOut != null)
+          PopupMenuButton<String>(
+            tooltip: 'More options',
+            icon: const Icon(Icons.more_vert, color: Colors.white),
+            color: AppTheme.homeCardBackground,
+            onSelected: (value) {
+              if (value == signOutValue) onSignOut?.call();
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem<String>(
+                value: signOutValue,
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.logout,
+                      size: 18,
+                      color: AppTheme.textPrimary,
+                    ),
+                    SizedBox(width: 12),
+                    Text(
+                      'Sign out',
+                      style: TextStyle(color: AppTheme.textPrimary),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+      ],
     );
   }
 }

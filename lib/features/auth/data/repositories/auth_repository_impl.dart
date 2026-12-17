@@ -9,11 +9,22 @@ class AuthRepositoryImpl implements AuthRepositoryInterface {
   final AuthDataSourceInterface _dataSource;
 
   @override
-  Future<AuthUser> signInWithGoogle() => _dataSource.signInWithGoogle();
+  Future<AuthUser> signInWithGoogle() async {
+    final model = await _dataSource.signInWithGoogle();
+    return model.toEntity();
+  }
 
   @override
-  AuthUser? getCurrentUser() => _dataSource.getCurrentUser();
+  AuthUser? getCurrentUser() {
+    final model = _dataSource.getCurrentUser();
+    return model?.toEntity();
+  }
 
   @override
-  Stream<AuthUser?> authStateChanges() => _dataSource.authStateChanges();
+  Stream<AuthUser?> authStateChanges() {
+    return _dataSource.authStateChanges().map((model) => model?.toEntity());
+  }
+
+  @override
+  Future<void> signOut() => _dataSource.signOut();
 }

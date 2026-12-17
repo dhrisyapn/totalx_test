@@ -42,14 +42,27 @@ class AuthDataSourceImpl implements AuthDataSourceInterface {
     } on AuthException {
       rethrow;
     } on FirebaseAuthException catch (e) {
-      throw AuthException(_mapFirebaseError(e), code: e.code);
-    } catch (e) {
-      throw AuthException('Google sign-in failed: $e');
+      throw AuthException(_mapFirebaseError(e.code), code: e.code);
+    } catch (_) {
+      throw const AuthException(
+        'Google sign-in failed. Please check your connection and try again.',
+      );
     }
   }
 
-  String _mapFirebaseError(FirebaseAuthException error) {
-    switch (error.code) {
+  @override
+  Future<void> signOut() async {
+    try {
+      await _firebaseAuth.signOut();
+    } on FirebaseAuthException catch (e) {
+      throw AuthException(_mapFirebaseError(e.code), code: e.code);
+    } catch (_) {
+      throw const AuthException('Sign out failed. Please try again.');
+    }
+  }
+
+  String _mapFirebaseError(String code) {
+    switch (code) {
       case 'canceled':
       case 'user-cancelled':
       case 'web-context-canceled':
@@ -59,7 +72,7 @@ class AuthDataSourceImpl implements AuthDataSourceInterface {
       case 'account-exists-with-different-credential':
         return 'An account already exists with a different sign-in method.';
       case 'operation-not-allowed':
-        return 'Google sign-in is not enabled in Firebase.';
+        return 'Google sign-in is not enabled for this app.';
       case 'user-disabled':
         return 'This user account has been disabled.';
       case 'invalid-credential':
@@ -67,11 +80,7 @@ class AuthDataSourceImpl implements AuthDataSourceInterface {
       case 'web-context-already-presented':
         return 'A sign-in request is already in progress.';
       default:
-        final message = error.message;
-        if (message != null && message.isNotEmpty) {
-          return message;
-        }
-        return 'Google sign-in failed (${error.code}).';
+        return 'Google sign-in failed. Please try again.';
     }
   }
 }

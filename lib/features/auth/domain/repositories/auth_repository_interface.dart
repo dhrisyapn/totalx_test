@@ -10,4 +10,7 @@ abstract interface class AuthRepositoryInterface {
 
   /// Emits authentication state changes whenever the user signs in or out.
   Stream<AuthUser?> authStateChanges();
+
+  /// Terminates the active session on the remote provider.
+  Future<void> signOut();
 }
